@@ -50,7 +50,8 @@
   }
   function fmtRate(x) {
     if (!isFinite(x)) return '—';
-    var dec = x >= 10 ? 2 : x >= 1 ? 4 : 6;
+    if (x < 1) return String(+x.toPrecision(4));        // 0.4715, 0.0000623
+    var dec = x >= 10 ? 2 : 4;
     var s = x.toFixed(dec).split('.');
     return group(s[0]) + (s[1] ? '.' + s[1] : '');
   }
@@ -69,6 +70,16 @@
     var m = new Date(d.getTime() + 3 * 3600e3);
     return m.getUTCDate() + ' ' + MONTHS[m.getUTCMonth()] + ', ' +
       String(m.getUTCHours()).padStart(2, '0') + ':' + String(m.getUTCMinutes()).padStart(2, '0') + ' МСК';
+  }
+  // время в часовом поясе самого обменника (берётся из смещения в ISO-строке)
+  function fmtLocalTime(iso, city) {
+    var m = String(iso || '').match(/([+-])(\d{2}):(\d{2})$/);
+    if (!m) return fmtMsk(iso);
+    var off = (m[1] === '-' ? -1 : 1) * (+m[2] * 60 + +m[3]);
+    if (off === 180) return fmtMsk(iso);
+    var d = new Date(new Date(iso).getTime() + off * 60e3);
+    return d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()] + ', ' + String(d.getUTCHours()).padStart(2, '0') + ':' +
+      String(d.getUTCMinutes()).padStart(2, '0') + (city ? ' (' + city + ')' : '');
   }
   function fmtDay(iso) {
     if (!iso) return null;
@@ -279,8 +290,8 @@
     if (res && res.kind === 'office') {
       var o = res.office;
       var age = o.updated_at ? (Date.now() - new Date(o.updated_at).getTime()) / 3600e3 : 0;
-      var when = /T/.test(o.updated_at || '') ? fmtMsk(o.updated_at) : fmtDay(o.updated_at);
-      st.innerHTML = '<span class="' + (age > 72 ? 'warn' : 'ok') + '">' + esc(o.name.replace('Центр обмена СКВ ', '')) +
+      var when = /T/.test(o.updated_at || '') ? fmtLocalTime(o.updated_at, o.city) : fmtDay(o.updated_at);
+      st.innerHTML = '<span class="' + (age > 72 ? 'warn' : 'ok') + '">' + esc(o.id === 'ca-vbce' ? 'VBCE' : o.name.replace('Центр обмена СКВ ', '')) +
         (o.id === 'ligovka' ? ', СПб' : '') + '</span> · ' + esc(when || o.updated_label || '') + tail;
       return;
     }
@@ -390,7 +401,7 @@
     var tabs = list.length > 1 ? '<div class="otabs">' + list.map(function (x) {
       return '<button data-office="' + esc(x.id) + '" class="' + (x === o ? 'on' : '') + '">' + esc(officeShort(x)) + '</button>';
     }).join('') + '</div>' : '';
-    var when = /T/.test(o.updated_at || '') ? fmtMsk(o.updated_at) : fmtDay(o.updated_at);
+    var when = /T/.test(o.updated_at || '') ? fmtLocalTime(o.updated_at, o.city) : fmtDay(o.updated_at);
     var html = tabs + '<div class="src"><b>' + esc(o.name) + '</b>, ' + esc(o.city) + '<br>Курс от ' + esc(when || o.updated_label || '—') +
       ' · ' + esc(o.base) + ' за единицу валюты. Покупка — обменник покупает у вас, продажа — продаёт вам.' +
       (o.url ? '<br><a class="link" href="' + esc(o.url) + '" target="_blank" rel="noopener">сайт</a>' : '') + '</div>';

@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generated_at": "2026-12-01T14:45:00+00:00",
+ "generated_at": "2026-12-01T16:45:27+00:00",
  "offices": [
   {
    "id": "ligovka",
@@ -8,8 +8,8 @@
    "city": "Санкт-Петербург",
    "url": "https://ligovka.ru/",
    "base": "RUB",
-   "updated_label": "01 декабря 17:14",
-   "updated_at": "2026-12-01T17:14:00+03:00",
+   "updated_label": "01 декабря 19:18",
+   "updated_at": "2026-12-01T19:18:00+03:00",
    "fee_rub": 20,
    "passport_over_rub": 40000,
    "notes": [
@@ -24,18 +24,18 @@
      "tiers": [
       {
        "from": 1,
-       "buy": 83.7,
-       "sell": 85.0
+       "buy": 83.4,
+       "sell": 84.7
       },
       {
        "from": 1000,
-       "buy": 83.75,
-       "sell": 84.95
+       "buy": 83.45,
+       "sell": 84.65
       },
       {
        "from": 10000,
-       "buy": 83.75,
-       "sell": 84.95
+       "buy": 83.45,
+       "sell": 84.65
       }
      ]
     },
@@ -45,18 +45,18 @@
      "tiers": [
       {
        "from": 1,
-       "buy": 92.25,
-       "sell": 93.55
+       "buy": 92.15,
+       "sell": 93.45
       },
       {
        "from": 1000,
-       "buy": 92.3,
-       "sell": 93.5
+       "buy": 92.2,
+       "sell": 93.4
       },
       {
        "from": 10000,
-       "buy": 92.3,
-       "sell": 93.5
+       "buy": 92.2,
+       "sell": 93.4
       }
      ]
     },
@@ -532,15 +532,663 @@
      "tiers": [
       {
        "from": 1,
-       "buy": 83.7,
-       "sell": 84.25
+       "buy": 83.4,
+       "sell": 84.15
       }
      ]
     }
    },
-   "cross": {},
-   "fetched_at": "2026-12-01T14:45:00+00:00"
+   "cross": {
+    "EUR/USD": [
+     {
+      "from": 1,
+      "buy": 1.088,
+      "sell": 1.1205
+     },
+     {
+      "from": 1000,
+      "buy": 1.0892,
+      "sell": 1.1192
+     },
+     {
+      "from": 10000,
+      "buy": 1.0892,
+      "sell": 1.1192
+     }
+    ],
+    "USD/CNY": [
+     {
+      "from": 1,
+      "buy": 6.7342,
+      "sell": 6.459
+     },
+     {
+      "from": 10000,
+      "buy": 6.7076,
+      "sell": 6.469
+     }
+    ],
+    "USD/AUD": [
+     {
+      "from": 1,
+      "buy": 1.485,
+      "sell": 1.2839
+     }
+    ],
+    "USD/AZN": [
+     {
+      "from": 1,
+      "buy": 1.6436,
+      "sell": 1.477
+     }
+    ],
+    "GBP/USD": [
+     {
+      "from": 1,
+      "buy": 1.3342,
+      "sell": 1.3848
+     },
+     {
+      "from": 1000,
+      "buy": 1.3361,
+      "sell": 1.3828
+     }
+    ],
+    "USD/AMD": [
+     {
+      "from": 1,
+      "buy": 352.7083,
+      "sell": 287.7587
+     }
+    ],
+    "USD/BHD": [
+     {
+      "from": 1,
+      "buy": 0.4411,
+      "sell": 0.3658
+     }
+    ],
+    "USD/BYN": [
+     {
+      "from": 1,
+      "buy": 3.0232,
+      "sell": 2.9384
+     }
+    ],
+    "USD/BRL": [
+     {
+      "from": 1,
+      "buy": 5.6433,
+      "sell": 4.1725
+     }
+    ],
+    "USD/HUF": [
+     {
+      "from": 1,
+      "buy": 338.6,
+      "sell": 260.7813
+     }
+    ],
+    "USD/VND": [
+     {
+      "from": 1,
+      "buy": 24897.0588,
+      "sell": 18544.4445
+     }
+    ],
+    "USD/GEL": [
+     {
+      "from": 1,
+      "buy": 2.6453,
+      "sell": 2.3912
+     }
+    ],
+    "USD/DKK": [
+     {
+      "from": 1,
+      "buy": 6.772,
+      "sell": 6.1815
+     }
+    ],
+    "USD/AED": [
+     {
+      "from": 1,
+      "buy": 3.7045,
+      "sell": 3.5816
+     },
+     {
+      "from": 5000,
+      "buy": 3.6965,
+      "sell": 3.5893
+     }
+    ],
+    "USD/EGP": [
+     {
+      "from": 1,
+      "buy": 52.9062,
+      "sell": 39.7381
+     }
+    ],
+    "USD/INR": [
+     {
+      "from": 1,
+      "buy": 91.0215,
+      "sell": 78.7265
+     }
+    ],
+    "USD/IDR": [
+     {
+      "from": 1,
+      "buy": 19238.6363,
+      "sell": 15172.7273
+     }
+    ],
+    "USD/KZT": [
+     {
+      "from": 1,
+      "buy": 564.3333,
+      "sell": 439.2106
+     }
+    ],
+    "USD/CAD": [
+     {
+      "from": 1,
+      "buy": 1.485,
+      "sell": 1.3247
+     }
+    ],
+    "USD/QAR": [
+     {
+      "from": 1,
+      "buy": 4.0309,
+      "sell": 3.0908
+     }
+    ],
+    "USD/KGS": [
+     {
+      "from": 1,
+      "buy": 89.1052,
+      "sell": 73.8496
+     }
+    ],
+    "USD/KRW": [
+     {
+      "from": 1,
+      "buy": 1302.3076,
+      "sell": 1112.6667
+     }
+    ],
+    "USD/MNT": [
+     {
+      "from": 1,
+      "buy": 3386.0,
+      "sell": 2384.2858
+     }
+    ],
+    "USD/NOK": [
+     {
+      "from": 1,
+      "buy": 10.9935,
+      "sell": 10.0543
+     },
+     {
+      "from": 10000,
+      "buy": 10.9225,
+      "sell": 10.0786
+     }
+    ],
+    "USD/OMR": [
+     {
+      "from": 1,
+      "buy": 0.4232,
+      "sell": 0.3338
+     }
+    ],
+    "USD/PLN": [
+     {
+      "from": 1,
+      "buy": 4.2325,
+      "sell": 3.4062
+     }
+    ],
+    "USD/RON": [
+     {
+      "from": 1,
+      "buy": 5.2906,
+      "sell": 3.7932
+     }
+    ],
+    "USD/SAR": [
+     {
+      "from": 1,
+      "buy": 5.1303,
+      "sell": 3.7089
+     }
+    ],
+    "USD/RSD": [
+     {
+      "from": 1,
+      "buy": 99.5882,
+      "sell": 86.031
+     }
+    ],
+    "USD/SGD": [
+     {
+      "from": 1,
+      "buy": 1.4108,
+      "sell": 1.2839
+     }
+    ],
+    "USD/TJS": [
+     {
+      "from": 1,
+      "buy": 9.4055,
+      "sell": 8.5154
+     }
+    ],
+    "USD/THB": [
+     {
+      "from": 1,
+      "buy": 31.8233,
+      "sell": 28.8755
+     }
+    ],
+    "USD/TRY": [
+     {
+      "from": 1,
+      "buy": 50.6886,
+      "sell": 42.5766
+     },
+     {
+      "from": 10000,
+      "buy": 49.7941,
+      "sell": 43.4636
+     }
+    ],
+    "USD/UZS": [
+     {
+      "from": 1,
+      "buy": 12092.8571,
+      "sell": 9703.4884
+     }
+    ],
+    "USD/UAH": [
+     {
+      "from": 1,
+      "buy": 60.4642,
+      "sell": 43.9211
+     }
+    ],
+    "USD/CZK": [
+     {
+      "from": 1,
+      "buy": 23.1917,
+      "sell": 19.8691
+     }
+    ],
+    "USD/SEK": [
+     {
+      "from": 1,
+      "buy": 10.0773,
+      "sell": 9.592
+     },
+     {
+      "from": 10000,
+      "buy": 10.0534,
+      "sell": 9.6141
+     }
+    ],
+    "USD/CHF": [
+     {
+      "from": 1,
+      "buy": 0.8953,
+      "sell": 0.8511
+     },
+     {
+      "from": 1000,
+      "buy": 0.8938,
+      "sell": 0.8525
+     }
+    ],
+    "USD/ZAR": [
+     {
+      "from": 1,
+      "buy": 16.2788,
+      "sell": 13.9084
+     }
+    ],
+    "USD/JPY": [
+     {
+      "from": 1,
+      "buy": 153.909,
+      "sell": 126.4394
+     }
+    ]
+   },
+   "fetched_at": "2026-12-01T16:45:27+00:00"
   }
  ],
- "reference": null
+ "reference": {
+  "per_usd": {
+   "AED": 3.6725,
+   "AFN": 65.129705,
+   "ALL": 82.19498,
+   "AMD": 361.48564,
+   "ANG": 1.8068147,
+   "AOA": 912.93338,
+   "ARS": 1605.3347,
+   "AUD": 1.5079771,
+   "AWG": 1.79,
+   "AZN": 1.6999998,
+   "BAM": 1.7916426,
+   "BBD": 2.0,
+   "BDT": 125.78593,
+   "BGN": 1.7916426,
+   "BHD": 0.376,
+   "BIF": 3018.5616,
+   "BMD": 1.0,
+   "BND": 1.2902235,
+   "BOB": 11.872137,
+   "BRL": 5.5664714,
+   "BSD": 1.0,
+   "BTN": 92.572225,
+   "BWP": 14.31727,
+   "BYN": 3.0250483,
+   "BZD": 2.0220711,
+   "CAD": 1.4262542,
+   "CDF": 2319.2719,
+   "CHF": 0.83919998,
+   "CLP": 1032.7697,
+   "CNY": 6.6545122,
+   "COP": 3497.9687,
+   "CRC": 445.05516,
+   "CUP": 24.12863,
+   "CVE": 101.01309,
+   "CZK": 22.36823,
+   "DJF": 178.35019,
+   "DKK": 6.8463887,
+   "DOP": 60.138933,
+   "DZD": 137.32813,
+   "EGP": 54.644778,
+   "ERN": 15.0,
+   "ETB": 164.0176,
+   "EUR": 0.91605229,
+   "FJD": 2.297184,
+   "FKP": 0.76462747,
+   "GBP": 0.76462747,
+   "GEL": 2.5894154,
+   "GHS": 11.83608,
+   "GIP": 0.76462747,
+   "GMD": 74.407162,
+   "GNF": 8893.4134,
+   "GTQ": 7.6596395,
+   "GYD": 210.18432,
+   "HKD": 7.8310692,
+   "HNL": 26.94724,
+   "HTG": 131.70648,
+   "HUF": 338.81925,
+   "IDR": 18395.247,
+   "ILS": 3.3002619,
+   "INR": 92.572225,
+   "IQD": 1523.7698,
+   "IRR": 1959956.1,
+   "ISK": 125.68481,
+   "JMD": 158.59347,
+   "JOD": 0.709,
+   "JPY": 159.67151,
+   "KES": 130.11921,
+   "KGS": 87.457726,
+   "KHR": 4087.2353,
+   "KMF": 450.66819,
+   "KPW": 899.90398,
+   "KRW": 1329.2108,
+   "KWD": 0.31223691,
+   "KYD": 0.83251005,
+   "KZT": 458.57251,
+   "LAK": 22673.218,
+   "LBP": 90985.125,
+   "LKR": 333.75148,
+   "LRD": 164.59891,
+   "LSL": 17.376894,
+   "LYD": 6.5163983,
+   "MAD": 10.036946,
+   "MDL": 18.456291,
+   "MGA": 4554.6193,
+   "MKD": 56.378693,
+   "MMK": 2099.3041,
+   "MNT": 3611.159,
+   "MOP": 8.0660013,
+   "MRU": 40.802748,
+   "MUR": 47.072991,
+   "MVR": 15.437891,
+   "MWK": 1740.5444,
+   "MXN": 19.694957,
+   "MYR": 4.1216385,
+   "MZN": 63.863281,
+   "NAD": 17.376894,
+   "NGN": 1365.8859,
+   "NIO": 36.812351,
+   "NOK": 9.8253841,
+   "NPR": 148.18499,
+   "NZD": 1.8350669,
+   "OMR": 0.38490865,
+   "PAB": 1.0,
+   "PEN": 3.4853706,
+   "PGK": 4.5757715,
+   "PHP": 63.811548,
+   "PKR": 277.21972,
+   "PLN": 4.0920298,
+   "PYG": 6459.4232,
+   "QAR": 3.64,
+   "RON": 4.8943169,
+   "RSD": 107.76583,
+   "RUB": 83.0415,
+   "RWF": 1481.9747,
+   "SAR": 3.75,
+   "SBD": 8.1490641,
+   "SCR": 14.38916,
+   "SDG": 600.1487,
+   "SEK": 10.283718,
+   "SGD": 1.2902235,
+   "SHP": 0.76462747,
+   "SLE": 23.02013,
+   "SOS": 573.26844,
+   "SRD": 37.279198,
+   "SSP": 5775.4,
+   "STN": 22.600434,
+   "SVC": 8.75,
+   "SYP": 13000.608,
+   "SZL": 17.376894,
+   "THB": 33.822471,
+   "TJS": 9.2830596,
+   "TMT": 3.4999184,
+   "TND": 3.060397,
+   "TOP": 2.411919,
+   "TRY": 50.808993,
+   "TTD": 6.7940644,
+   "TWD": 32.952269,
+   "TZS": 2683.0796,
+   "UAH": 45.15033,
+   "UGX": 4314.5032,
+   "USD": 1.0,
+   "UYU": 40.924704,
+   "UZS": 12032.557,
+   "VES": 925.67329,
+   "VND": 25847.563,
+   "VUV": 122.30365,
+   "WST": 2.838495,
+   "XAF": 600.89091,
+   "XCD": 2.7074445,
+   "XCG": 1.8068147,
+   "XOF": 600.89091,
+   "XPF": 109.31412,
+   "YER": 236.59105,
+   "ZAR": 17.376894,
+   "ZMW": 20.975607,
+   "ZWG": 26.526333
+  },
+  "source": {
+   "AED": "рынок (currency-api)",
+   "AFN": "рынок (currency-api)",
+   "ALL": "рынок (currency-api)",
+   "AMD": "рынок (currency-api)",
+   "ANG": "рынок (currency-api)",
+   "AOA": "рынок (currency-api)",
+   "ARS": "рынок (currency-api)",
+   "AUD": "рынок (currency-api)",
+   "AWG": "рынок (currency-api)",
+   "AZN": "рынок (currency-api)",
+   "BAM": "рынок (currency-api)",
+   "BBD": "рынок (currency-api)",
+   "BDT": "рынок (currency-api)",
+   "BGN": "рынок (currency-api)",
+   "BHD": "рынок (currency-api)",
+   "BIF": "рынок (currency-api)",
+   "BMD": "рынок (currency-api)",
+   "BND": "рынок (currency-api)",
+   "BOB": "рынок (currency-api)",
+   "BRL": "рынок (currency-api)",
+   "BSD": "рынок (currency-api)",
+   "BTN": "рынок (currency-api)",
+   "BWP": "рынок (currency-api)",
+   "BYN": "рынок (currency-api)",
+   "BZD": "рынок (currency-api)",
+   "CAD": "рынок (currency-api)",
+   "CDF": "рынок (currency-api)",
+   "CHF": "рынок (currency-api)",
+   "CLP": "рынок (currency-api)",
+   "CNY": "рынок (currency-api)",
+   "COP": "рынок (currency-api)",
+   "CRC": "рынок (currency-api)",
+   "CUP": "рынок (currency-api)",
+   "CVE": "рынок (currency-api)",
+   "CZK": "рынок (currency-api)",
+   "DJF": "рынок (currency-api)",
+   "DKK": "рынок (currency-api)",
+   "DOP": "рынок (currency-api)",
+   "DZD": "рынок (currency-api)",
+   "EGP": "рынок (currency-api)",
+   "ERN": "рынок (currency-api)",
+   "ETB": "рынок (currency-api)",
+   "EUR": "рынок (currency-api)",
+   "FJD": "рынок (currency-api)",
+   "FKP": "рынок (currency-api)",
+   "GBP": "рынок (currency-api)",
+   "GEL": "рынок (currency-api)",
+   "GHS": "рынок (currency-api)",
+   "GIP": "рынок (currency-api)",
+   "GMD": "рынок (currency-api)",
+   "GNF": "рынок (currency-api)",
+   "GTQ": "рынок (currency-api)",
+   "GYD": "рынок (currency-api)",
+   "HKD": "рынок (currency-api)",
+   "HNL": "рынок (currency-api)",
+   "HTG": "рынок (currency-api)",
+   "HUF": "рынок (currency-api)",
+   "IDR": "рынок (currency-api)",
+   "ILS": "рынок (currency-api)",
+   "INR": "рынок (currency-api)",
+   "IQD": "рынок (currency-api)",
+   "IRR": "рынок (currency-api)",
+   "ISK": "рынок (currency-api)",
+   "JMD": "рынок (currency-api)",
+   "JOD": "рынок (currency-api)",
+   "JPY": "рынок (currency-api)",
+   "KES": "рынок (currency-api)",
+   "KGS": "рынок (currency-api)",
+   "KHR": "рынок (currency-api)",
+   "KMF": "рынок (currency-api)",
+   "KPW": "рынок (currency-api)",
+   "KRW": "рынок (currency-api)",
+   "KWD": "рынок (currency-api)",
+   "KYD": "рынок (currency-api)",
+   "KZT": "рынок (currency-api)",
+   "LAK": "рынок (currency-api)",
+   "LBP": "рынок (currency-api)",
+   "LKR": "рынок (currency-api)",
+   "LRD": "рынок (currency-api)",
+   "LSL": "рынок (currency-api)",
+   "LYD": "рынок (currency-api)",
+   "MAD": "рынок (currency-api)",
+   "MDL": "рынок (currency-api)",
+   "MGA": "рынок (currency-api)",
+   "MKD": "рынок (currency-api)",
+   "MMK": "рынок (currency-api)",
+   "MNT": "рынок (currency-api)",
+   "MOP": "рынок (currency-api)",
+   "MRU": "рынок (currency-api)",
+   "MUR": "рынок (currency-api)",
+   "MVR": "рынок (currency-api)",
+   "MWK": "рынок (currency-api)",
+   "MXN": "рынок (currency-api)",
+   "MYR": "рынок (currency-api)",
+   "MZN": "рынок (currency-api)",
+   "NAD": "рынок (currency-api)",
+   "NGN": "рынок (currency-api)",
+   "NIO": "рынок (currency-api)",
+   "NOK": "рынок (currency-api)",
+   "NPR": "рынок (currency-api)",
+   "NZD": "рынок (currency-api)",
+   "OMR": "рынок (currency-api)",
+   "PAB": "рынок (currency-api)",
+   "PEN": "рынок (currency-api)",
+   "PGK": "рынок (currency-api)",
+   "PHP": "рынок (currency-api)",
+   "PKR": "рынок (currency-api)",
+   "PLN": "рынок (currency-api)",
+   "PYG": "рынок (currency-api)",
+   "QAR": "рынок (currency-api)",
+   "RON": "рынок (currency-api)",
+   "RSD": "рынок (currency-api)",
+   "RUB": "ЦБ РФ",
+   "RWF": "рынок (currency-api)",
+   "SAR": "рынок (currency-api)",
+   "SBD": "рынок (currency-api)",
+   "SCR": "рынок (currency-api)",
+   "SDG": "рынок (currency-api)",
+   "SEK": "рынок (currency-api)",
+   "SGD": "рынок (currency-api)",
+   "SHP": "рынок (currency-api)",
+   "SLE": "рынок (currency-api)",
+   "SOS": "рынок (currency-api)",
+   "SRD": "рынок (currency-api)",
+   "SSP": "рынок (currency-api)",
+   "STN": "рынок (currency-api)",
+   "SVC": "рынок (currency-api)",
+   "SYP": "рынок (currency-api)",
+   "SZL": "рынок (currency-api)",
+   "THB": "рынок (currency-api)",
+   "TJS": "рынок (currency-api)",
+   "TMT": "рынок (currency-api)",
+   "TND": "рынок (currency-api)",
+   "TOP": "рынок (currency-api)",
+   "TRY": "рынок (currency-api)",
+   "TTD": "рынок (currency-api)",
+   "TWD": "рынок (currency-api)",
+   "TZS": "рынок (currency-api)",
+   "UAH": "рынок (currency-api)",
+   "UGX": "рынок (currency-api)",
+   "USD": "рынок (currency-api)",
+   "UYU": "рынок (currency-api)",
+   "UZS": "рынок (currency-api)",
+   "VES": "рынок (currency-api)",
+   "VND": "рынок (currency-api)",
+   "VUV": "рынок (currency-api)",
+   "WST": "рынок (currency-api)",
+   "XAF": "рынок (currency-api)",
+   "XCD": "рынок (currency-api)",
+   "XCG": "рынок (currency-api)",
+   "XOF": "рынок (currency-api)",
+   "XPF": "рынок (currency-api)",
+   "YER": "рынок (currency-api)",
+   "ZAR": "рынок (currency-api)",
+   "ZMW": "рынок (currency-api)",
+   "ZWG": "рынок (currency-api)"
+  },
+  "dates": {
+   "рынок (currency-api)": "2026-11-30",
+   "ЕЦБ": "2026-12-01",
+   "ЦБ РФ": "2026-12-02T11:30:00+03:00"
+  }
+ }
 }

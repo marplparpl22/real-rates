@@ -176,3 +176,36 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   .info { min-height: 66px; padding: 6px 16px; }
   .pad button { font-size: 28px; }
 }
+
+/* ---------- режимы ---------- */
+.modes {
+  flex: 0 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+  margin: 8px 12px 0; padding: 3px; background: #2c2c2e; border-radius: 11px;
+}
+.modes button { padding: 8px 0; border-radius: 8px; font-size: 15px; font-weight: 600; color: var(--muted); }
+.modes button.on { background: #636366; color: var(--text); }
+.amt.dim { opacity: .55; }
+.chip.blue { background: rgba(10,132,255,.18); color: #64aaff; }
+.link { color: var(--accent); font-weight: 600; font-size: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.tip { color: var(--muted); font-size: 12.5px; margin-top: 3px; }
+.tip.bad { color: var(--bad); }
+
+/* ---------- формы ---------- */
+.form { padding: 10px 18px 30px; overflow-x: hidden; }
+.form p { margin: 10px 0; }
+.field {
+  display: flex; align-items: center; gap: 10px; background: #2c2c2e; border-radius: 12px; padding: 10px 14px; margin-top: 14px;
+}
+.field span { color: var(--muted); font-size: 16px; }
+.field span:first-child { flex: 1; color: var(--text); }
+.field input {
+  width: 92px; text-align: right; background: #3a3a3c; border: 0; border-radius: 8px; padding: 9px 10px;
+  color: var(--text); font-size: 18px; font-variant-numeric: tabular-nums; outline: none; user-select: text; -webkit-user-select: text;
+}
+.field.big { padding: 16px 14px; }
+.field.big span { font-size: 22px; font-weight: 700; color: var(--text); flex: 0 0 auto; }
+.field.big input { flex: 1 1 auto; width: 100%; min-width: 0; font-size: 26px; }
+.form .item.toggle { background: #2c2c2e; border-radius: 12px; margin-top: 14px; border: 0; }
+.btn { display: block; width: 100%; margin-top: 18px; padding: 15px; border-radius: 12px; background: var(--op); color: var(--op-text); font-weight: 700; font-size: 17px; }
+.btn.ghost { background: none; color: var(--bad); font-weight: 600; margin-top: 6px; }
+@media (max-height: 700px) { .modes { margin-top: 6px; } .modes button { padding: 6px 0; font-size: 14px; } }

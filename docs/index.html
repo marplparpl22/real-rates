@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Реальный курс</title>
-<meta name="description" content="Конвертер валют по реальному курсу обменника, а не ЦБ">
+<meta name="description" content="Конвертер валют: официальный курс, обменник, карта, банкомат">
 <meta name="theme-color" content="#1c1c1e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -27,6 +27,13 @@
       <div class="val"><div class="lbl">Получаю</div><div class="amt"></div></div>
     </div>
   </section>
+
+  <nav class="modes" aria-label="Как считать">
+    <button data-mode="cb">ЦБ</button>
+    <button data-mode="office">Обменник</button>
+    <button data-mode="card">Карта</button>
+    <button data-mode="atm">Банкомат</button>
+  </nav>
 
   <section class="info" id="info">
     <div class="rate" id="rate-line"></div>
@@ -59,23 +66,52 @@
 <!-- Выбор валюты -->
 <div class="screen" id="picker" hidden>
   <header><button class="back" data-close>‹</button><h2>Валюта</h2><span></span></header>
-  <div class="search"><input id="picker-q" type="search" placeholder="Поиск: доллар, USD…" autocomplete="off"></div>
+  <div class="search"><input id="picker-q" type="search" placeholder="Поиск: доллар, USD, оман…" autocomplete="off"></div>
   <ul class="list" id="picker-list"></ul>
+</div>
+
+<!-- Курс с табло -->
+<div class="screen" id="manual" hidden>
+  <header><button class="back" data-close>‹</button><h2>Курс с табло</h2><span></span></header>
+  <div class="scroll form">
+    <p id="mn-pair"></p>
+    <div class="field big"><span id="mn-a"></span><input id="mn-val" type="text" inputmode="decimal" placeholder="0.00" autocomplete="off"><span id="mn-b"></span></div>
+    <p class="muted" id="mn-ref"></p>
+    <p class="muted">Сдаёте валюту — берите с табло колонку <b>«Покупка»</b> (We buy). Покупаете валюту — колонку <b>«Продажа»</b> (We sell). Курс сохранится для этого направления.</p>
+    <button class="btn" id="mn-save">Сохранить</button>
+    <button class="btn ghost" id="mn-del">Удалить этот курс</button>
+  </div>
+</div>
+
+<!-- Моя карта -->
+<div class="screen" id="card" hidden>
+  <header><button class="back" data-close>‹</button><h2>Моя карта</h2><span></span></header>
+  <div class="scroll form">
+    <label class="field"><span>Комиссия банка за валюту</span><input id="cd-fx" type="text" inputmode="decimal"><span>%</span></label>
+    <p class="muted">У большинства канадских карт — 2,5%. Бывают карты без этой комиссии (0%).</p>
+    <label class="field"><span>Комиссия моего банка за снятие</span><input id="cd-bank" type="text" inputmode="decimal" placeholder="0"></label>
+    <p class="muted">Фиксированная сумма за одно снятие в банкомате, в валюте «Спишут с карты».</p>
+    <label class="field"><span>Комиссия владельца банкомата</span><input id="cd-owner" type="text" inputmode="decimal" placeholder="0"></label>
+    <p class="muted">Её показывает сам банкомат перед снятием, в местной валюте.</p>
+    <label class="item toggle"><span>Снимаю с кредитной карты</span><input type="checkbox" id="cd-credit"><i></i></label>
+    <p class="muted">Снятие наличных с кредитки — это cash advance: проценты начисляются с первого дня, плюс отдельная комиссия банка. Обычно это самый дорогой способ.</p>
+  </div>
 </div>
 
 <!-- Курсы обменника -->
 <div class="screen" id="rates" hidden>
-  <header><button class="back" data-close>‹</button><h2>Курсы обменника</h2><span></span></header>
+  <header><button class="back" data-close>‹</button><h2>Курсы Лиговки</h2><span></span></header>
   <div class="scroll" id="rates-body"></div>
 </div>
 
 <!-- Меню -->
 <div class="sheet-bg" id="menu" hidden>
   <div class="sheet">
-    <button class="item" id="m-rates">Курсы обменника</button>
-    <label class="item toggle"><span id="m-fee-label">Учитывать комиссию за операцию</span><input type="checkbox" id="m-fee"><i></i></label>
+    <button class="item" id="m-card">Моя карта: комиссии</button>
+    <button class="item" id="m-rates">Курсы обменника «Лиговский»</button>
+    <label class="item toggle"><span id="m-fee-label">Лиговка: учитывать комиссию</span><input type="checkbox" id="m-fee"><i></i></label>
     <button class="item" id="m-refresh">Обновить курсы</button>
-    <a class="item" id="m-site" target="_blank" rel="noopener">Сайт обменника</a>
+    <a class="item" id="m-site" target="_blank" rel="noopener">Сайт Лиговки</a>
     <button class="item" id="m-about">Как это работает</button>
     <button class="item cancel" data-close>Закрыть</button>
   </div>
@@ -85,13 +121,12 @@
 <div class="screen" id="about" hidden>
   <header><button class="back" data-close>‹</button><h2>Как это работает</h2><span></span></header>
   <div class="scroll prose">
-    <p>Курс берётся с сайта реального обменника (сейчас — Центр обмена СКВ «Лиговский», Санкт-Петербург). Робот на GitHub проверяет сайт каждые 15 минут.</p>
-    <p><b>Отдаю → Получаю.</b> Если вы отдаёте рубли и получаете валюту, используется курс <b>продажи</b> обменника; если отдаёте валюту — курс <b>покупки</b>. Ступени «от 1000», «от 10000» выбираются автоматически по сумме.</p>
-    <p>Можно вводить сумму и в нижней строке — тогда приложение посчитает, сколько нужно отдать.</p>
-    <p>Валюта → валюта (например, евро → доллары) считается через рубли, как и кросс-курсы на сайте обменника.</p>
-    <p><span class="chip warn">справочно</span> — валюты нет в обменнике (например, шекель). Тогда показывается официальный курс ЦБ РФ / ЕЦБ, реальный будет хуже.</p>
-    <p>Строка «к ЦБ» показывает, сколько процентов вы теряете по сравнению с официальным курсом.</p>
-    <p class="muted">Данные: ligovka.ru, cbr-xml-daily.ru (ЦБ РФ), frankfurter.dev (ЕЦБ). Приложение не связано с обменником; перед сделкой сверяйте курс на месте.</p>
+    <p><b>ЦБ</b> — официальный курс, все валюты мира. Рубль — по ЦБ РФ, остальные — по данным центробанков (сервис Frankfurter). Реально по такому курсу не купить, это ориентир.</p>
+    <p><b>Обменник</b> — наличные. Для пар с рублём — реальный курс обменника «Лиговский» (Санкт-Петербург), робот проверяет его сайт каждые 15 минут: отдаёте рубли — курс продажи, отдаёте валюту — курс покупки, ступени «от 1000» учитываются. Для других пар введите курс с табло обменника — он сохранится.</p>
+    <p><b>Карта</b> — оплата картой за границей: официальный курс плюс комиссия вашего банка за валюту (настраивается в «Моя карта»).</p>
+    <p><b>Банкомат</b> — снятие наличных: как карта, плюс комиссия вашего банка и владельца банкомата.</p>
+    <p>Сумму можно вводить и в нижней строке — приложение посчитает, сколько нужно отдать. Строка «потеря» показывает разницу с официальным курсом.</p>
+    <p class="muted">Данные: ligovka.ru, cbr-xml-daily.ru (ЦБ РФ), frankfurter.dev (центробанки). Приложение не связано с обменником и банками; перед сделкой сверяйте курс на месте.</p>
   </div>
 </div>
 

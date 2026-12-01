@@ -29,7 +29,26 @@ OUT = ROOT / "docs" / "rates.json"
 
 LIGOVKA_URL = "https://ligovka.ru/pda/"
 CBR_URLS = ["https://www.cbr-xml-daily.ru/daily_json.js"]
+# Официальные курсы центробанков по ~200 валютам (смешанный курс Frankfurter, база USD)
+FRANKFURTER_RATES = "https://api.frankfurter.dev/v2/rates?base=USD"
+FRANKFURTER_CURRENCIES = "https://api.frankfurter.dev/v2/currencies"
+# Запасной источник (рыночный курс, 200+ валют, CDN jsDelivr / Cloudflare Pages)
+FAWAZ_URLS = [
+    "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json",
+    "https://latest.currency-api.pages.dev/v1/currencies/usd.json",
+]
 ECB_URLS = ["https://api.frankfurter.dev/v1/latest", "https://api.frankfurter.app/latest"]
+
+# Действующие валюты ISO 4217 — фильтр от металлов, крипты и устаревших кодов
+ISO_ACTIVE = set("""
+AED AFN ALL AMD ANG AOA ARS AUD AWG AZN BAM BBD BDT BGN BHD BIF BMD BND BOB BRL BSD BTN BWP BYN BZD
+CAD CDF CHF CLP CNY COP CRC CUP CVE CZK DJF DKK DOP DZD EGP ERN ETB EUR FJD FKP GBP GEL GHS GIP GMD
+GNF GTQ GYD HKD HNL HTG HUF IDR ILS INR IQD IRR ISK JMD JOD JPY KES KGS KHR KMF KPW KRW KWD KYD KZT
+LAK LBP LKR LRD LSL LYD MAD MDL MGA MKD MMK MNT MOP MRU MUR MVR MWK MXN MYR MZN NAD NGN NIO NOK NPR
+NZD OMR PAB PEN PGK PHP PKR PLN PYG QAR RON RSD RUB RWF SAR SBD SCR SDG SEK SGD SHP SLE SOS SRD SSP
+STN SVC SYP SZL THB TJS TMT TND TOP TRY TTD TWD TZS UAH UGX USD UYU UZS VES VND VUV WST XAF XCD XCG
+XOF XPF YER ZAR ZMW ZWG
+""".split())
 
 UA = (
     "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 "
@@ -222,7 +241,47 @@ def fetch_cbr() -> dict | None:
             per_unit = {k: v["Value"] / v["Nominal"] for k, v in d["Valute"].items()}
             return {"date": d.get("Date"), "rub_per_unit": per_unit}
         except Exception as e:  # noqa: BLE001
-            log("WARN ЦБ:", url, e)
+            log("WARN ЦБ РФ:", url, e)
+    return None
+
+
+def fetch_frankfurter() -> dict | None:
+    """Смешанные официальные курсы центробанков. Ответ: [{date, base, quote, rate}, ...]."""
+    try:
+        rows = json.loads(http_get(FRANKFURTER_RATES))
+        per_usd, dates = {}, {}
+        for r in rows:
+            if r.get("base") == "USD" and r.get("rate", 0) > 0:
+                per_usd[r["quote"]] = float(r["rate"])
+                dates[r["quote"]] = r.get("date")
+        allowed = None
+        try:
+            cur = json.loads(http_get(FRANKFURTER_CURRENCIES))
+            allowed = {c["iso_code"] for c in cur if c.get("type") == "currency" and not c.get("end_date")}
+        except Exception as e:  # noqa: BLE001
+            log("WARN Frankfurter currencies:", e)
+        keep = lambda c: c in ISO_ACTIVE and (allowed is None or c in allowed)  # noqa: E731
+        per_usd = {c: v for c, v in per_usd.items() if keep(c)}
+        per_usd["USD"] = 1.0
+        if len(per_usd) < 30:
+            raise ValueError(f"слишком мало валют: {len(per_usd)}")
+        latest = max((d for d in dates.values() if d), default=None)
+        return {"per_usd": per_usd, "date": latest}
+    except Exception as e:  # noqa: BLE001
+        log("WARN Frankfurter v2:", e)
+        return None
+
+
+def fetch_fawaz() -> dict | None:
+    for url in FAWAZ_URLS:
+        try:
+            d = json.loads(http_get(url))
+            per_usd = {k.upper(): float(v) for k, v in d["usd"].items()
+                       if k.upper() in ISO_ACTIVE and isinstance(v, (int, float)) and v > 0}
+            per_usd["USD"] = 1.0
+            return {"per_usd": per_usd, "date": d.get("date")}
+        except Exception as e:  # noqa: BLE001
+            log("WARN currency-api:", url, e)
     return None
 
 
@@ -232,36 +291,45 @@ def fetch_ecb() -> dict | None:
             d = json.loads(http_get(url))
             rates = dict(d["rates"])
             rates[d.get("base", "EUR")] = 1.0
-            return {"date": d.get("date"), "per_eur": rates}
+            usd = rates["USD"]
+            return {"per_usd": {c: v / usd for c, v in rates.items()}, "date": d.get("date")}
         except Exception as e:  # noqa: BLE001
             log("WARN ЕЦБ:", url, e)
     return None
 
 
-def build_reference(cbr: dict | None, ecb: dict | None) -> dict | None:
-    """Сводная таблица «сколько единиц валюты за 1 USD» + источник по каждой валюте."""
+def build_reference(cbr: dict | None, world: list[tuple[str, dict | None]]) -> dict | None:
+    """Сводная таблица «единиц валюты за 1 USD» и источник по каждой валюте.
+
+    world — список (название_источника, данные) по убыванию приоритета: первый источник
+    задаёт курс, следующие только дополняют недостающие валюты. Рубль — всегда по ЦБ РФ.
+    """
     per_usd: dict[str, float] = {}
     source: dict[str, str] = {}
-    if ecb and "USD" in ecb["per_eur"]:
-        usd = ecb["per_eur"]["USD"]
-        for c, v in ecb["per_eur"].items():
-            per_usd[c] = round(v / usd, 8)
-            source[c] = "ЕЦБ"
+    dates: dict[str, str | None] = {}
+    for name, w in world:
+        if not w:
+            continue
+        dates[name] = w.get("date")
+        for c, v in w["per_usd"].items():
+            if c not in per_usd:
+                per_usd[c] = v
+                source[c] = name
     if cbr and "USD" in cbr["rub_per_unit"]:
         rub_usd = cbr["rub_per_unit"]["USD"]
-        per_usd["RUB"] = round(rub_usd, 6)
+        per_usd["RUB"] = rub_usd
         source["RUB"] = "ЦБ РФ"
+        dates["ЦБ РФ"] = cbr.get("date")
         for c, rub in cbr["rub_per_unit"].items():
-            if c not in per_usd and rub > 0:
-                per_usd[c] = round(rub_usd / rub, 8)
+            if c not in per_usd and c in ISO_ACTIVE and rub > 0:
+                per_usd[c] = rub_usd / rub
                 source[c] = "ЦБ РФ"
-    if not per_usd:
+    if len(per_usd) < 2:
         return None
     return {
-        "per_usd": dict(sorted(per_usd.items())),
+        "per_usd": {c: float(f"{v:.8g}") for c, v in sorted(per_usd.items())},
         "source": dict(sorted(source.items())),
-        "cbr_date": cbr["date"] if cbr else None,
-        "ecb_date": ecb["date"] if ecb else None,
+        "dates": dates,
     }
 
 
@@ -307,7 +375,10 @@ def main() -> int:
 
     reference = (old.get("reference") if old else None)
     if not args.no_reference:
-        reference = build_reference(fetch_cbr(), fetch_ecb()) or reference
+        world = [("центробанки (Frankfurter)", fetch_frankfurter()),
+                 ("рынок (currency-api)", fetch_fawaz()),
+                 ("ЕЦБ", fetch_ecb())]
+        reference = build_reference(fetch_cbr(), world) or reference
 
     data = {
         "schema": 1,

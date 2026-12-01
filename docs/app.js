@@ -8,13 +8,23 @@
   var LS = 'rr.state.v1', LS_DATA = 'rr.data.v1', LS_INSTALL = 'rr.install.v1';
   var FAV = ['RUB', 'USD', 'EUR', 'CAD', 'ILS'];
   var OPS = '+−×÷';
+  var MODES = { cb: 'ЦБ', office: 'Обменник', card: 'Карта', atm: 'Банкомат' };
 
+  // ---------------------------------------------------------------- состояние
   var state = load(LS) || {};
   state.from = state.from || 'RUB';
   state.to = state.to || 'USD';
   state.active = state.active || 'give';
   state.expr = typeof state.expr === 'string' ? state.expr : '9500';
-  if (typeof state.fee !== 'boolean') state.fee = true;
+  state.mode = MODES[state.mode] ? state.mode : 'cb';
+  if (typeof state.officeFee !== 'boolean') state.officeFee = typeof state.fee === 'boolean' ? state.fee : true;
+  delete state.fee;
+  state.card = state.card || {};
+  if (!(state.card.fxPct >= 0)) state.card.fxPct = 2.5;
+  if (!(state.card.atmBankFee >= 0)) state.card.atmBankFee = 0;
+  if (!(state.card.atmOwnerFee >= 0)) state.card.atmOwnerFee = 0;
+  state.card.credit = !!state.card.credit;
+  state.manual = state.manual || {};
 
   var data = load(LS_DATA);
   var lastFetchOk = null, fetching = false;
@@ -22,9 +32,13 @@
   function load(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
   function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* приватный режим */ } }
   function persist() { save(LS, state); }
+  function cfg() {
+    return { officeFee: state.officeFee, fxPct: state.card.fxPct, atmBankFee: state.card.atmBankFee,
+      atmOwnerFee: state.card.atmOwnerFee, manual: state.manual };
+  }
 
   // ---------------------------------------------------------------- форматирование
-  var NB = ' '; // узкий неразрывный пробел между тысячами
+  var NB = ' ';
   function group(intStr) { return intStr.replace(/\B(?=(\d{3})+(?!\d))/g, NB); }
   function fmtAmount(n) {
     if (n === null || n === undefined || !isFinite(n)) return '—';
@@ -34,7 +48,7 @@
   }
   function fmtRate(x) {
     if (!isFinite(x)) return '—';
-    var dec = x >= 1000 ? 2 : x >= 10 ? 2 : x >= 1 ? 4 : 6;
+    var dec = x >= 10 ? 2 : x >= 1 ? 4 : 6;
     var s = x.toFixed(dec).split('.');
     return group(s[0]) + (s[1] ? '.' + s[1] : '');
   }
@@ -49,32 +63,43 @@
   var MONTHS = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
   function fmtMsk(iso) {
     if (!iso) return null;
-    var d = new Date(iso);
-    if (isNaN(d)) return null;
-    var m = new Date(d.getTime() + 3 * 3600e3); // МСК = UTC+3
+    var d = new Date(iso); if (isNaN(d)) return null;
+    var m = new Date(d.getTime() + 3 * 3600e3);
     return m.getUTCDate() + ' ' + MONTHS[m.getUTCMonth()] + ', ' +
       String(m.getUTCHours()).padStart(2, '0') + ':' + String(m.getUTCMinutes()).padStart(2, '0') + ' МСК';
   }
+  function fmtDay(iso) {
+    if (!iso) return null;
+    var m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m ? (+m[3]) + ' ' + MONTHS[+m[2] - 1] : null;
+  }
+  function pairRate(u) {   // «1 A = x B», где x ≥ 1
+    if (!u) return '';
+    return u >= 1 ? '1 ' + state.from + ' = ' + fmtRate(u) + ' ' + state.to
+                  : '1 ' + state.to + ' = ' + fmtRate(1 / u) + ' ' + state.from;
+  }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function num(v) { var n = parseFloat(String(v).replace(',', '.')); return isFinite(n) && n >= 0 ? n : 0; }
 
   // ---------------------------------------------------------------- флаги и названия
+  var FLAG_CC = { EUR: 'EU', ANG: 'CW', XCG: 'CW' };
   function flagEmoji(code) {
-    var cc = code === 'EUR' ? 'EU' : code.slice(0, 2);
-    if (!/^[A-Z]{2}$/.test(cc) || /^X/.test(code)) return null;
+    var cc = FLAG_CC[code] || (code[0] === 'X' ? null : code.slice(0, 2));
+    if (!cc || !/^[A-Z]{2}$/.test(cc)) return null;
     return String.fromCodePoint(0x1F1E6 + cc.charCodeAt(0) - 65, 0x1F1E6 + cc.charCodeAt(1) - 65);
   }
-  function setFlag(el, code) {
+  function flagHtml(code, cls) {
     var f = flagEmoji(code);
-    el.textContent = f || code.slice(0, 1);
-    el.classList.toggle('txt', !f);
+    return '<span class="flag' + (f ? '' : ' txt') + (cls ? ' ' + cls : '') + '">' + (f || code.slice(0, 1)) + '</span>';
   }
+  function setFlag(el, code) { var f = flagEmoji(code); el.textContent = f || code.slice(0, 1); el.classList.toggle('txt', !f); }
   var dn = null;
   try { dn = new Intl.DisplayNames(['ru'], { type: 'currency' }); } catch (e) { /* старый Safari */ }
   function curName(code) {
-    var o = E.office(data);
-    if (o && o.currencies && o.currencies[code]) return o.currencies[code].name.replace(/\s+за\s+\d+$/, '');
     if (code === 'RUB') return 'Российский рубль';
     try { var n = dn && dn.of(code); if (n && n !== code) return n.charAt(0).toUpperCase() + n.slice(1); } catch (e) { }
+    var o = E.office(data);
+    if (o && o.currencies && o.currencies[code]) return o.currencies[code].name.replace(/\s+за\s+\d+$/, '');
     return code;
   }
 
@@ -93,30 +118,22 @@
     });
     ops.length = Math.max(0, nums.length - 1);
     if (!nums.length) return 0;
-    // 1) умножение/деление; 2) сложение/вычитание (процент от накопленной суммы)
     var terms = [{ v: nums[0].pct ? nums[0].v / 100 : nums[0].v, pct: false, sign: 1 }];
     for (var i = 0; i < ops.length; i++) {
       var n = nums[i + 1], op = ops[i], last = terms[terms.length - 1];
       if (op === '×' || op === '÷') {
         var v = n.pct ? n.v / 100 : n.v;
         last.v = op === '×' ? last.v * v : (v === 0 ? NaN : last.v / v);
-      } else {
-        terms.push({ v: n.v, pct: n.pct, sign: op === '+' ? 1 : -1 });
-      }
+      } else terms.push({ v: n.v, pct: n.pct, sign: op === '+' ? 1 : -1 });
     }
     var sum = 0;
-    terms.forEach(function (t, idx) {
-      var v = t.pct && idx > 0 ? sum * t.v / 100 : t.v;
-      sum += t.sign * v;
-    });
+    terms.forEach(function (t, idx) { sum += t.sign * (t.pct && idx > 0 ? sum * t.v / 100 : t.v); });
     return sum;
   }
-
   function lastToken(expr) { var m = expr.match(/[\d.]*%?$/); return m ? m[0] : ''; }
 
   function press(k) {
-    var e = state.expr;
-    var lastCh = e.slice(-1);
+    var e = state.expr, lastCh = e.slice(-1);
     if (/^\d$/.test(k)) {
       var tok = lastToken(e);
       if (tok.slice(-1) === '%') return;
@@ -129,41 +146,33 @@
       e += t2 === '' ? '0.' : '.';
     } else if (OPS.indexOf(k) >= 0) {
       if (e === '') e = '0';
-      if (OPS.indexOf(lastCh) >= 0) e = e.slice(0, -1);
-      else if (lastCh === '.') e = e.slice(0, -1);
+      if (OPS.indexOf(lastCh) >= 0 || lastCh === '.') e = e.slice(0, -1);
       e += k;
     } else if (k === '%') {
       if (!/\d/.test(lastCh)) return;
       e += '%';
     } else if (k === '=') {
-      var v = evalExpr(e);
-      e = isFinite(v) ? String(Math.round(v * 100) / 100) : '';
-    } else if (k === 'C') {
-      e = '';
-    } else if (k === 'back') {
-      e = e.slice(0, -1);
-    } else if (k === 'swap') {
+      var v = evalExpr(e); e = isFinite(v) ? String(Math.round(v * 100) / 100) : '';
+    } else if (k === 'C') e = '';
+    else if (k === 'back') e = e.slice(0, -1);
+    else if (k === 'swap') {
       var f = state.from; state.from = state.to; state.to = f;
       state.active = state.active === 'give' ? 'get' : 'give';
     }
-    state.expr = e;
-    persist();
-    render();
+    state.expr = e; persist(); render();
   }
 
   // ---------------------------------------------------------------- расчёт и отрисовка
   function compute() {
     var input = evalExpr(state.expr);
-    var opts = { fee: state.fee ? (E.office(data) && E.office(data).fee_rub) || 0 : 0 };
     if (!data) return { res: null, give: input, get: null };
     if (state.active === 'give') {
-      var r = E.convert(data, input, state.from, state.to, opts);
+      var r = E.compute(data, input, state.from, state.to, state.mode, cfg());
       return { res: r, give: input, get: r.kind === 'none' ? null : r.out };
     }
-    var ri = E.convertInverse(data, input, state.from, state.to, opts);
+    var ri = E.computeInverse(data, input, state.from, state.to, state.mode, cfg());
     return { res: ri, give: ri.kind === 'none' ? null : ri.give, get: input };
   }
-
   function sizeClass(el, len) {
     el.classList.remove('s1', 's2', 's3');
     if (len > 15) el.classList.add('s3'); else if (len > 12) el.classList.add('s2'); else if (len > 9) el.classList.add('s1');
@@ -171,8 +180,7 @@
 
   function render() {
     var c = compute();
-    var rows = { give: $('#row-give'), get: $('#row-get') };
-    var codes = { give: state.from, get: state.to };
+    var rows = { give: $('#row-give'), get: $('#row-get') }, codes = { give: state.from, get: state.to };
     ['give', 'get'].forEach(function (side) {
       var row = rows[side];
       row.classList.toggle('active', state.active === side);
@@ -180,13 +188,26 @@
       $('.code', row).textContent = codes[side];
       var amt = $('.amt', row);
       var html = state.active === side ? fmtExpr(state.expr) : fmtAmount(c[side]);
-      amt.innerHTML = html;
-      sizeClass(amt, plainLen(html));
+      amt.innerHTML = html; sizeClass(amt, plainLen(html));
+      amt.classList.toggle('dim', !!(c.res && c.res.kind === 'fallback' && state.active !== side));
     });
+    $$('.modes button').forEach(function (b) { b.classList.toggle('on', b.dataset.mode === state.mode); });
+    $('.lbl', rows.give).textContent = state.mode === 'card' ? 'Спишут с карты' : state.mode === 'atm' ? 'Спишут с карты' : 'Отдаю';
+    $('.lbl', rows.get).textContent = state.mode === 'card' ? 'Покупка на сумму' : state.mode === 'atm' ? 'Сниму наличными' : 'Получаю';
     renderInfo(c.res);
-    renderStatus();
+    renderStatus(c.res);
   }
 
+  function refLabel() {
+    if (state.from === 'RUB' || state.to === 'RUB') return 'ЦБ РФ';
+    var a = E.refSource(data, state.from), b = E.refSource(data, state.to);
+    return a && b && a !== b ? a + ' / ' + b : (a || b || 'ЦБ');
+  }
+  function lossHtml(res) {
+    if (!(res.ref > 0) || res.lossPct === null || !(res.amount > 0)) return '';
+    return 'По официальному курсу: <b>' + fmtAmount(res.ref) + ' ' + state.to + '</b> · <span class="loss">' +
+      (res.lossPct >= 0 ? 'потеря ' : 'выгода ') + Math.abs(res.lossPct).toFixed(1) + '%</span>';
+  }
   function sideWord(leg) {
     return (leg.side === 'buy' ? 'покупка ' : 'продажа ') + leg.code + ' ' + fmtRate(leg.rate) +
       (leg.per > 1 ? ' за ' + leg.per : '') + (leg.tier.from > 1 ? ' (от ' + group(String(leg.tier.from)) + ')' : '');
@@ -197,65 +218,84 @@
     rate.textContent = ''; det.innerHTML = ''; ref.innerHTML = '';
     if (!data) { rate.textContent = 'Загружаю курсы…'; return; }
     if (!res || res.kind === 'same') { rate.textContent = 'Выберите разные валюты'; return; }
-    var o = E.office(data);
     if (res.kind === 'none') {
-      rate.textContent = 'Нет курса для пары ' + state.from + ' → ' + state.to;
-      det.textContent = 'Этой валюты нет ни в обменнике, ни в справочных курсах.';
+      rate.textContent = 'Нет курса для ' + state.from + ' → ' + state.to;
+      det.textContent = E.hasRef(data, 'USD') ? 'Этой валюты нет в официальных курсах.' : 'Официальные курсы ещё не загружены — нажмите ↻.';
+      if (state.mode === 'office') det.innerHTML += ' <button class="link" data-act="manual">Ввести курс с табло</button>';
       return;
     }
-    // курс по фактически выбранным ступеням (для нулевой суммы — базовая ступень)
-    var u = E.unitRate(res) || E.unitRate(E.convert(data, 1, state.from, state.to));
-    if (u) rate.textContent = u >= 1 ? '1 ' + state.from + ' = ' + fmtRate(u) + ' ' + state.to
-                                     : '1 ' + state.to + ' = ' + fmtRate(1 / u) + ' ' + state.from;
-    if (res.kind === 'office') {
-      det.innerHTML = '<span class="chip">обменник</span>' + esc(res.legs.map(sideWord).join(' → ')) +
-        (res.fee ? ' · комиссия ' + res.fee + ' ₽ учтена' : '');
-      if (res.ref && res.amount > 0) {
-        var ru = res.ref / res.amount;
-        var refTxt = ru >= 1 ? '1 ' + state.from + ' = ' + fmtRate(ru) + ' ' + state.to
-                             : '1 ' + state.to + ' = ' + fmtRate(1 / ru) + ' ' + state.from;
-        var srcs = refLabel([E.refSource(data, state.from), E.refSource(data, state.to)]);
-        ref.innerHTML = 'По курсу ' + esc(srcs) + ': <b>' + fmtAmount(res.ref) + ' ' + state.to + '</b> (' + esc(refTxt) + ')' +
-          (res.lossPct !== null ? ' · <span class="loss">потеря ' + res.lossPct.toFixed(1) + '%</span>' : '');
-      }
-    } else {
-      var missing = [state.from, state.to].filter(function (x) { return !E.inOffice(data, x); });
-      det.innerHTML = '<span class="chip warn">справочно</span>' +
-        esc(refLabel(res.refSources || []) + ' — ' + missing.join(', ') + ' нет в обменнике');
-      ref.textContent = 'Реальный курс в обменнике будет хуже на величину его наценки.';
+    rate.textContent = pairRate(E.unitRate(data, res, cfg()));
+    var c = state.card;
+    switch (res.kind) {
+      case 'cb':
+        det.innerHTML = '<span class="chip blue">официальный</span>' + esc(refLabel());
+        break;
+      case 'office':
+        det.innerHTML = '<span class="chip">Лиговка</span>' + esc(res.legs.map(sideWord).join(' → ')) +
+          (res.fee ? ' · комиссия ' + res.fee + ' ₽ учтена' : '');
+        ref.innerHTML = lossHtml(res);
+        break;
+      case 'manual':
+        det.innerHTML = '<span class="chip">с табло</span>введён ' + esc(fmtDay(res.manual.date) || '') +
+          ' · <button class="link" data-act="manual">изменить</button>';
+        ref.innerHTML = lossHtml(res);
+        break;
+      case 'fallback':
+        det.innerHTML = '<span class="chip warn">нет курса обменника</span>показан официальный · ' +
+          '<button class="link" data-act="manual">ввести курс с табло</button>';
+        ref.textContent = 'В обменнике будет хуже на его наценку (обычно 1–5%).';
+        break;
+      case 'card':
+        det.innerHTML = '<span class="chip">карта</span>официальный + ' + fmtPct(c.fxPct) + ' комиссия банка · ' +
+          '<button class="link" data-act="card">комиссии</button>';
+        ref.innerHTML = lossHtml(res) + '<div class="tip">На терминале выбирайте оплату в местной валюте, не в своей.</div>';
+        break;
+      case 'atm':
+        var fees = [fmtPct(c.fxPct)];
+        if (c.atmBankFee) fees.push('банк ' + fmtAmount(c.atmBankFee) + ' ' + state.from);
+        if (c.atmOwnerFee) fees.push('банкомат ' + fmtAmount(c.atmOwnerFee) + ' ' + state.to);
+        det.innerHTML = '<span class="chip">банкомат</span>' + esc(fees.join(' · ')) +
+          ' · <button class="link" data-act="card">комиссии</button>';
+        ref.innerHTML = lossHtml(res) + (c.credit
+          ? '<div class="tip bad">Кредитка: снятие наличных = cash advance — проценты с первого дня.</div>'
+          : '<div class="tip">Если банкомат предлагает «конвертацию» в вашу валюту — откажитесь.</div>');
+        break;
     }
   }
-  // при участии рубля опорный курс — ЦБ РФ; иначе источники валют (ЕЦБ/ЦБ РФ)
-  function refLabel(srcs) {
-    if (state.from === 'RUB' || state.to === 'RUB') return 'ЦБ РФ';
-    return uniq(srcs).join('/') || 'ЦБ';
-  }
-  function uniq(a) { return a.filter(function (x, i) { return x && a.indexOf(x) === i; }); }
+  function fmtPct(p) { return String(Math.round(p * 100) / 100).replace('.', ',') + '%'; }
 
-  function renderStatus() {
-    var st = $('#status');
-    var o = E.office(data);
-    if (!o) { st.innerHTML = fetching ? 'Загрузка…' : '<span class="bad">Нет данных</span>'; return; }
-    var when = fmtMsk(o.updated_at) || o.updated_label || '';
-    var age = o.updated_at ? (Date.now() - new Date(o.updated_at).getTime()) / 3600e3 : 0;
-    var cls = age > 48 ? 'warn' : 'ok';
-    var line2 = fetching ? 'обновляю…' : lastFetchOk === false ? '<span class="warn">нет сети — сохранённые курсы</span>' :
-      (age > 48 ? '<span class="warn">курс давно не менялся</span>' : '');
-    st.innerHTML = '<span class="' + cls + '">' + esc(o.name.replace('Центр обмена СКВ ', '')) + ', ' + esc(o.city === 'Санкт-Петербург' ? 'СПб' : o.city) + '</span> · ' + esc(when) +
-      (line2 ? '<br>' + line2 : '');
+  function renderStatus(res) {
+    var st = $('#status'), o = E.office(data);
+    if (!data) { st.innerHTML = fetching ? 'Загрузка…' : '<span class="bad">Нет данных</span>'; return; }
+    var tail = fetching ? '<br>обновляю…' : lastFetchOk === false ? '<br><span class="warn">нет сети — сохранённые курсы</span>' : '';
+    if (res && res.kind === 'office' && o) {
+      var age = o.updated_at ? (Date.now() - new Date(o.updated_at).getTime()) / 3600e3 : 0;
+      st.innerHTML = '<span class="' + (age > 48 ? 'warn' : 'ok') + '">«Лиговский», СПб</span> · ' +
+        esc(fmtMsk(o.updated_at) || o.updated_label || '') + tail;
+      return;
+    }
+    if (res && res.kind === 'manual') {
+      st.innerHTML = '<span class="ok">Курс с табло</span> · введён ' + esc(fmtDay(res.manual.date) || '') + tail;
+      return;
+    }
+    var ref = data.reference;
+    if (!ref) { st.innerHTML = '<span class="warn">официальные курсы не загружены</span>' + tail; return; }
+    var d = ref.dates || {};
+    var day = (state.from === 'RUB' || state.to === 'RUB') ? d['ЦБ РФ'] : (d['центробанки (Frankfurter)'] || d['рынок (currency-api)'] || d['ЕЦБ']);
+    st.innerHTML = '<span class="ok">Официальные курсы</span> · ' + esc(fmtDay(day) || '') + tail;
   }
 
   // ---------------------------------------------------------------- данные
   function fetchRates(manual) {
     if (fetching) return;
-    fetching = true; renderStatus();
+    fetching = true; render();
     fetch('rates.json?t=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function (d) {
-        if (!d || !d.offices || !d.offices.length) throw new Error('пустые данные');
-        var prev = data && E.office(data) && E.office(data).updated_at;
+        if (!d || !d.offices) throw new Error('пустые данные');
+        var prev = data && data.generated_at;
         data = d; save(LS_DATA, d); lastFetchOk = true;
-        if (manual) toast(prev === E.office(d).updated_at ? 'Курсы актуальны' : 'Курсы обновлены');
+        if (manual) toast(prev === d.generated_at ? 'Курсы актуальны' : 'Курсы обновлены');
       })
       .catch(function () { lastFetchOk = false; if (manual) toast('Не удалось обновить — показаны сохранённые курсы'); })
       .then(function () { fetching = false; render(); });
@@ -264,54 +304,84 @@
   // ---------------------------------------------------------------- выбор валюты
   var pickTarget = null;
   function allCodes() {
-    var o = E.office(data), set = {};
-    var office = o ? [o.base].concat(Object.keys(o.currencies)) : ['RUB'];
-    var ref = data && data.reference ? Object.keys(data.reference.per_usd) : [];
-    office.forEach(function (c) { set[c] = 'office'; });
-    ref.forEach(function (c) { if (!set[c]) set[c] = 'ref'; });
-    FAV.forEach(function (c) { if (!set[c]) set[c] = 'ref'; });
-    return set;
+    var set = {}, o = E.office(data);
+    if (data && data.reference) Object.keys(data.reference.per_usd).forEach(function (c) { set[c] = 1; });
+    if (o) { set[o.base] = 1; Object.keys(o.currencies).forEach(function (c) { set[c] = 1; }); }
+    FAV.forEach(function (c) { set[c] = 1; });
+    return Object.keys(set);
   }
-  function openPicker(which) {
-    pickTarget = which;
-    $('#picker-q').value = '';
-    renderPicker('');
-    show('#picker');
-  }
+  function openPicker(which) { pickTarget = which; $('#picker-q').value = ''; renderPicker(''); show('#picker'); $('#picker-list').scrollTop = 0; }
   function renderPicker(q) {
-    var set = allCodes(), cur = state[pickTarget];
-    var ql = q.trim().toLowerCase();
+    var codes = allCodes(), cur = state[pickTarget], ql = q.trim().toLowerCase();
     var match = function (c) { return !ql || c.toLowerCase().indexOf(ql) >= 0 || curName(c).toLowerCase().indexOf(ql) >= 0; };
     var byName = function (a, b) { return curName(a).localeCompare(curName(b), 'ru'); };
-    var fav = FAV.filter(function (c) { return set[c] && match(c); });
-    var off = Object.keys(set).filter(function (c) { return set[c] === 'office' && FAV.indexOf(c) < 0 && match(c); }).sort(byName);
-    var ref = Object.keys(set).filter(function (c) { return set[c] === 'ref' && FAV.indexOf(c) < 0 && match(c); }).sort(byName);
+    var fav = FAV.filter(match);
+    var rest = codes.filter(function (c) { return FAV.indexOf(c) < 0 && match(c); }).sort(byName);
     var li = function (c) {
-      var f = flagEmoji(c);
-      return '<li class="c' + (c === cur ? ' sel' : '') + '" data-code="' + c + '"><span class="flag' + (f ? '' : ' txt') + '">' + (f || c[0]) +
-        '</span><span class="nm">' + esc(curName(c)) + '<small>' + (set[c] === 'office' ? 'курс обменника' : 'справочный курс ЦБ/ЕЦБ') +
-        '</small></span><span class="cd">' + c + '</span></li>';
+      var tags = [];
+      if (E.inOffice(data, c)) tags.push('есть в Лиговке');
+      if (!E.hasRef(data, c)) tags.push('нет официального курса');
+      return '<li class="c' + (c === cur ? ' sel' : '') + '" data-code="' + c + '">' + flagHtml(c) +
+        '<span class="nm">' + esc(curName(c)) + (tags.length ? '<small>' + tags.join(' · ') + '</small>' : '') +
+        '</span><span class="cd">' + c + '</span></li>';
     };
     var html = '';
     if (fav.length) html += '<li class="sec">Избранные</li>' + fav.map(li).join('');
-    if (off.length) html += '<li class="sec">Есть в обменнике</li>' + off.map(li).join('');
-    if (ref.length) html += '<li class="sec">Только справочный курс</li>' + ref.map(li).join('');
+    if (rest.length) html += '<li class="sec">Все валюты · ' + rest.length + '</li>' + rest.map(li).join('');
     if (!html) html = '<li class="sec">Ничего не найдено</li>';
     $('#picker-list').innerHTML = html;
   }
 
-  // ---------------------------------------------------------------- таблица курсов
+  // ---------------------------------------------------------------- курс с табло
+  var manualOrient = 'fwd';  // fwd: «1 FROM = x TO», inv: «1 TO = x FROM»
+  function openManual() {
+    var key = state.from + '>' + state.to, m = state.manual[key];
+    var one = E.refOut(data, 1, state.from, state.to);
+    var u = m ? m.r : one;
+    manualOrient = !u || u >= 1 ? 'fwd' : 'inv';
+    var a = manualOrient === 'fwd' ? state.from : state.to, b = manualOrient === 'fwd' ? state.to : state.from;
+    $('#mn-pair').innerHTML = 'Вы <b>отдаёте ' + state.from + '</b> и <b>получаете ' + state.to + '</b>.';
+    $('#mn-a').textContent = '1 ' + a + ' =';
+    $('#mn-b').textContent = b;
+    $('#mn-val').value = m ? String(+(manualOrient === 'fwd' ? m.r : 1 / m.r).toFixed(6)) : '';
+    $('#mn-ref').textContent = one ? 'Официальный курс: 1 ' + a + ' = ' + fmtRate(manualOrient === 'fwd' ? one : 1 / one) + ' ' + b : '';
+    $('#mn-del').hidden = !m;
+    show('#manual');
+    setTimeout(function () { $('#mn-val').focus(); }, 150);
+  }
+  function saveManual() {
+    var v = num($('#mn-val').value);
+    if (!(v > 0)) { toast('Введите курс'); return; }
+    state.manual[state.from + '>' + state.to] = { r: manualOrient === 'fwd' ? v : 1 / v, date: new Date().toISOString() };
+    persist(); hide('#manual'); render();
+  }
+
+  // ---------------------------------------------------------------- настройки карты
+  function openCard() {
+    var c = state.card;
+    $('#cd-fx').value = c.fxPct; $('#cd-bank').value = c.atmBankFee || ''; $('#cd-owner').value = c.atmOwnerFee || '';
+    $('#cd-credit').checked = c.credit;
+    show('#card');
+  }
+  function readCard() {
+    state.card.fxPct = num($('#cd-fx').value);
+    state.card.atmBankFee = num($('#cd-bank').value);
+    state.card.atmOwnerFee = num($('#cd-owner').value);
+    state.card.credit = $('#cd-credit').checked;
+    persist(); render();
+  }
+
+  // ---------------------------------------------------------------- таблица курсов Лиговки
   function renderRates() {
     var o = E.office(data), b = $('#rates-body');
     if (!o) { b.innerHTML = '<div class="src">Нет данных</div>'; return; }
-    var html = '<div class="src"><b>' + esc(o.name) + '</b>, ' + esc(o.city) + '<br>Курс от ' + esc(fmtMsk(o.updated_at) || o.updated_label || '—') +
+    var html = '<div class="src"><b>' + esc(o.name) + '</b>, ' + esc(o.city) + '<br>Курс от ' +
+      esc(fmtMsk(o.updated_at) || o.updated_label || '—') +
       ' · рублей за единицу валюты. Покупка — обменник покупает у вас, продажа — продаёт вам.</div>';
     if (o.notes && o.notes.length) html += '<div class="notes">' + o.notes.map(function (n) { return '<p>' + esc(n) + '</p>'; }).join('') + '</div>';
     var block = function (code, c) {
-      var f = flagEmoji(code.replace('*', ''));
-      return '<div class="rt"><div class="h"><span class="flag">' + (f || '') + '</span><b>' + esc(code) + '</b><span>' + esc(c.name) + '</span></div>' +
-        '<table><tr><th></th><th>Покупка</th><th>Продажа</th></tr>' +
-        c.tiers.map(function (t) {
+      return '<div class="rt"><div class="h">' + flagHtml(code.replace('*', '')) + '<b>' + esc(code) + '</b><span>' + esc(c.name) + '</span></div>' +
+        '<table><tr><th></th><th>Покупка</th><th>Продажа</th></tr>' + c.tiers.map(function (t) {
           return '<tr><td>от ' + group(String(t.from)) + '</td><td>' + t.buy.toFixed(2) + '</td><td>' + t.sell.toFixed(2) + '</td></tr>';
         }).join('') + '</table></div>';
     };
@@ -336,17 +406,20 @@
   }
 
   function bind() {
-    $('#pad').addEventListener('click', function (ev) {
-      var b = ev.target.closest('button[data-k]'); if (b) press(b.dataset.k);
+    $('#pad').addEventListener('click', function (ev) { var b = ev.target.closest('button[data-k]'); if (b) press(b.dataset.k); });
+    $('.modes').addEventListener('click', function (ev) {
+      var b = ev.target.closest('button[data-mode]'); if (!b) return;
+      state.mode = b.dataset.mode; persist(); render();
+    });
+    $('#info').addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-act]'); if (!b) return;
+      if (b.dataset.act === 'manual') openManual(); else if (b.dataset.act === 'card') openCard();
     });
     $$('.row').forEach(function (row) {
       row.addEventListener('click', function (ev) {
         if (ev.target.closest('.cur')) return;
-        var side = row.dataset.side;
-        if (state.active === side) return;
-        // поле, по которому нажали, становится вводом; переносим туда текущее значение
-        var c = compute();
-        var v = c[side];
+        var side = row.dataset.side; if (state.active === side) return;
+        var v = compute()[side];
         state.active = side;
         state.expr = v === null || !isFinite(v) || v === 0 ? '' : String(Math.round(v * 100) / 100);
         persist(); render();
@@ -357,26 +430,33 @@
     $('#picker-list').addEventListener('click', function (ev) {
       var li = ev.target.closest('li[data-code]'); if (!li) return;
       var code = li.dataset.code, other = pickTarget === 'from' ? 'to' : 'from';
-      if (state[other] === code) state[other] = state[pickTarget]; // выбрали ту же — меняем местами
-      state[pickTarget] = code;
-      persist(); hide('#picker'); render();
+      if (state[other] === code) state[other] = state[pickTarget];
+      state[pickTarget] = code; persist(); hide('#picker'); render();
     });
     $$('[data-close]').forEach(function (b) {
-      b.addEventListener('click', function () { var s = b.closest('.screen, .sheet-bg, .install'); if (s) s.hidden = true; if (s && s.id === 'install') save(LS_INSTALL, 1); });
+      b.addEventListener('click', function () {
+        var s = b.closest('.screen, .sheet-bg, .install'); if (!s) return;
+        s.hidden = true; if (s.id === 'install') save(LS_INSTALL, 1);
+      });
     });
     $('#menu').addEventListener('click', function (ev) { if (ev.target.id === 'menu') hide('#menu'); });
     $('#btn-menu').addEventListener('click', function () {
       var o = E.office(data);
-      $('#m-fee').checked = state.fee;
-      $('#m-fee-label').textContent = 'Учитывать комиссию ' + ((o && o.fee_rub) || 0) + ' ₽ за операцию';
+      $('#m-fee').checked = state.officeFee;
+      $('#m-fee-label').textContent = 'Лиговка: учитывать комиссию ' + ((o && o.fee_rub) || 0) + ' ₽';
       $('#m-site').href = (o && o.url) || '#';
       show('#menu');
     });
-    $('#m-fee').addEventListener('change', function (e) { state.fee = e.target.checked; persist(); render(); });
+    $('#m-fee').addEventListener('change', function (e) { state.officeFee = e.target.checked; persist(); render(); });
     $('#m-rates').addEventListener('click', function () { hide('#menu'); renderRates(); show('#rates'); });
+    $('#m-card').addEventListener('click', function () { hide('#menu'); openCard(); });
     $('#m-about').addEventListener('click', function () { hide('#menu'); show('#about'); });
     $('#m-refresh').addEventListener('click', function () { hide('#menu'); fetchRates(true); });
     $('#btn-refresh').addEventListener('click', function () { fetchRates(true); });
+    $('#mn-save').addEventListener('click', saveManual);
+    $('#mn-val').addEventListener('keydown', function (e) { if (e.key === 'Enter') saveManual(); });
+    $('#mn-del').addEventListener('click', function () { delete state.manual[state.from + '>' + state.to]; persist(); hide('#manual'); render(); });
+    $$('#card input').forEach(function (i) { i.addEventListener('input', readCard); i.addEventListener('change', readCard); });
     document.addEventListener('visibilitychange', function () { if (!document.hidden) fetchRates(false); });
   }
 
@@ -390,7 +470,5 @@
   render();
   fetchRates(false);
   maybeInstallHint();
-  if ('serviceWorker' in navigator && location.protocol === 'https:') {
-    navigator.serviceWorker.register('sw.js').catch(function () { });
-  }
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () { });
 })();

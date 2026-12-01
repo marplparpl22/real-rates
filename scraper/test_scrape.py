@@ -39,12 +39,15 @@ def test_year_rollover():
 
 
 def test_reference_merge():
-    cbr = {"date": "x", "rub_per_unit": {"USD": 80.0, "EUR": 92.0, "AMD": 0.2}}
-    ecb = {"date": "y", "per_eur": {"USD": 1.1, "ILS": 3.6, "EUR": 1.0}}
-    r = scrape.build_reference(cbr, ecb)
-    assert abs(r["per_usd"]["ILS"] - 3.6 / 1.1) < 1e-6 and r["source"]["ILS"] == "ЕЦБ"
-    assert r["per_usd"]["RUB"] == 80.0 and r["source"]["RUB"] == "ЦБ РФ"
+    cbr = {"date": "x", "rub_per_unit": {"USD": 80.0, "EUR": 92.0, "AMD": 0.2, "XDR": 110.0}}
+    fr = {"date": "d1", "per_usd": {"USD": 1.0, "ILS": 3.25, "RUB": 79.0, "OMR": 0.3845}}
+    fw = {"date": "d2", "per_usd": {"USD": 1.0, "ILS": 9.99, "GYD": 209.0}}
+    r = scrape.build_reference(cbr, [("центробанки", fr), ("рынок", fw), ("ЕЦБ", None)])
+    assert r["per_usd"]["ILS"] == 3.25 and r["source"]["ILS"] == "центробанки"   # приоритет первого
+    assert r["per_usd"]["GYD"] == 209.0 and r["source"]["GYD"] == "рынок"        # дополнение
+    assert r["per_usd"]["RUB"] == 80.0 and r["source"]["RUB"] == "ЦБ РФ"         # рубль — по ЦБ РФ
     assert abs(r["per_usd"]["AMD"] - 400.0) < 1e-6 and r["source"]["AMD"] == "ЦБ РФ"
+    assert "XDR" not in r["per_usd"]                                              # не валюта ISO
 
 
 if __name__ == "__main__":

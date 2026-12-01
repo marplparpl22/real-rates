@@ -1,0 +1,87 @@
+# Каждые 15 минут: забрать курсы обменника → docs/rates.json → опубликовать на GitHub Pages.
+# Коммит создаётся только когда курс реально изменился. Если страница обменника перестала
+# разбираться, шаг scrape падает — GitHub присылает письмо, а в артефактах лежит снимок страницы.
+name: Обновление курсов
+
+on:
+  schedule:
+    - cron: "4,19,34,49 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: rates
+  cancel-in-progress: false
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.commit.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Зависимости
+        run: pip install -r scraper/requirements.txt
+
+      - name: Тесты (только при изменении кода)
+        if: github.event_name == 'push'
+        run: |
+          python scraper/test_scrape.py
+          node --test tests/engine.test.js
+
+      - name: Забрать курсы
+        run: python scraper/scrape.py --save-html /tmp/ligovka.html
+
+      - name: Снимок страницы при ошибке
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ligovka-page
+          path: /tmp/ligovka.html
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Закоммитить, если курс изменился
+        id: commit
+        run: |
+          if git diff --quiet -- docs/rates.json; then
+            echo "Курс не изменился"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add docs/rates.json
+            git commit -m "Курсы: $(TZ=Europe/Moscow date '+%d.%m %H:%M МСК')"
+            git pull --rebase --autostash
+            git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  deploy:
+    needs: scrape
+    if: needs.scrape.outputs.changed == 'true' || github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+      - id: deploy
+        uses: actions/deploy-pages@v4

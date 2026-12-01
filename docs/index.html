@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Реальный курс</title>
+<meta name="description" content="Конвертер валют по реальному курсу обменника, а не ЦБ">
+<meta name="theme-color" content="#1c1c1e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Курс">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app">
+  <section class="rows">
+    <div class="row" id="row-give" data-side="give">
+      <button class="cur" data-pick="from" aria-label="Выбрать валюту"><span class="flag"></span><span class="code"></span></button>
+      <div class="val"><div class="lbl">Отдаю</div><div class="amt"></div></div>
+    </div>
+    <div class="row" id="row-get" data-side="get">
+      <button class="cur" data-pick="to" aria-label="Выбрать валюту"><span class="flag"></span><span class="code"></span></button>
+      <div class="val"><div class="lbl">Получаю</div><div class="amt"></div></div>
+    </div>
+  </section>
+
+  <section class="info" id="info">
+    <div class="rate" id="rate-line"></div>
+    <div class="detail" id="detail-line"></div>
+    <div class="ref" id="ref-line"></div>
+  </section>
+
+  <section class="pad" id="pad">
+    <button data-k="C" class="fn">C</button>
+    <button data-k="back" class="fn" aria-label="Стереть">⌫</button>
+    <button data-k="swap" class="fn" aria-label="Поменять местами">⇅</button>
+    <button data-k="÷" class="op">÷</button>
+    <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+    <button data-k="×" class="op">×</button>
+    <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+    <button data-k="−" class="op">−</button>
+    <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+    <button data-k="+" class="op">+</button>
+    <button data-k="%">%</button><button data-k="0">0</button><button data-k=".">.</button>
+    <button data-k="=" class="op">=</button>
+  </section>
+
+  <footer class="bar">
+    <button id="btn-refresh" aria-label="Обновить курсы">↻</button>
+    <div class="status" id="status"></div>
+    <button id="btn-menu" aria-label="Меню">⋯</button>
+  </footer>
+</main>
+
+<!-- Выбор валюты -->
+<div class="screen" id="picker" hidden>
+  <header><button class="back" data-close>‹</button><h2>Валюта</h2><span></span></header>
+  <div class="search"><input id="picker-q" type="search" placeholder="Поиск: доллар, USD…" autocomplete="off"></div>
+  <ul class="list" id="picker-list"></ul>
+</div>
+
+<!-- Курсы обменника -->
+<div class="screen" id="rates" hidden>
+  <header><button class="back" data-close>‹</button><h2>Курсы обменника</h2><span></span></header>
+  <div class="scroll" id="rates-body"></div>
+</div>
+
+<!-- Меню -->
+<div class="sheet-bg" id="menu" hidden>
+  <div class="sheet">
+    <button class="item" id="m-rates">Курсы обменника</button>
+    <label class="item toggle"><span id="m-fee-label">Учитывать комиссию за операцию</span><input type="checkbox" id="m-fee"><i></i></label>
+    <button class="item" id="m-refresh">Обновить курсы</button>
+    <a class="item" id="m-site" target="_blank" rel="noopener">Сайт обменника</a>
+    <button class="item" id="m-about">Как это работает</button>
+    <button class="item cancel" data-close>Закрыть</button>
+  </div>
+</div>
+
+<!-- О приложении -->
+<div class="screen" id="about" hidden>
+  <header><button class="back" data-close>‹</button><h2>Как это работает</h2><span></span></header>
+  <div class="scroll prose">
+    <p>Курс берётся с сайта реального обменника (сейчас — Центр обмена СКВ «Лиговский», Санкт-Петербург). Робот на GitHub проверяет сайт каждые 15 минут.</p>
+    <p><b>Отдаю → Получаю.</b> Если вы отдаёте рубли и получаете валюту, используется курс <b>продажи</b> обменника; если отдаёте валюту — курс <b>покупки</b>. Ступени «от 1000», «от 10000» выбираются автоматически по сумме.</p>
+    <p>Можно вводить сумму и в нижней строке — тогда приложение посчитает, сколько нужно отдать.</p>
+    <p>Валюта → валюта (например, евро → доллары) считается через рубли, как и кросс-курсы на сайте обменника.</p>
+    <p><span class="chip warn">справочно</span> — валюты нет в обменнике (например, шекель). Тогда показывается официальный курс ЦБ РФ / ЕЦБ, реальный будет хуже.</p>
+    <p>Строка «к ЦБ» показывает, сколько процентов вы теряете по сравнению с официальным курсом.</p>
+    <p class="muted">Данные: ligovka.ru, cbr-xml-daily.ru (ЦБ РФ), frankfurter.dev (ЕЦБ). Приложение не связано с обменником; перед сделкой сверяйте курс на месте.</p>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+<div class="install" id="install" hidden>
+  Чтобы поставить как приложение: нажмите <b>Поделиться</b>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
+  → <b>На экран «Домой»</b>
+  <button data-close aria-label="Закрыть">✕</button>
+</div>
+
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

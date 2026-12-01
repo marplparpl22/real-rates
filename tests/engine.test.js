@@ -68,7 +68,8 @@ test('Обменник выбирается по местной валюте: RU
 test('Два подходящих обменника (CAD↔ILS): по умолчанию первый, можно переключить', () => {
   const r = C(100, 'CAD', 'ILS', 'office');
   assert.equal(r.office.id, 'il-mizrahi');
-  assert.deepEqual(r.alternatives.map(o => o.id), ['ca-test']);
+  assert.deepEqual(r.alternatives.map(a => a.office.id), ['ca-test']);
+  assert.equal(Math.round(r.alternatives[0].out * 100) / 100, Math.round(100 / 0.47 * 100) / 100);
   const r2_ = C(100, 'CAD', 'ILS', 'office', { officePick: { 'CAD-ILS': 'ca-test' } });
   assert.equal(r2_.office.id, 'ca-test');
   assert.equal(Math.round(r2_.out * 100) / 100, Math.round(100 / 0.47 * 100) / 100);

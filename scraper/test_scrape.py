@@ -67,7 +67,17 @@ def test_israel_text_fallback():
         assert o["currencies"]["CAD"]["tiers"][0] == {"from": 1, "buy": 2.1855, "sell": 2.3821}
 
 
+def test_canada_rows_and_date():
+    import canada
+    rows = [["", "USD", "USA CASH", "DOLLARS", "1.4112", "1.4428"], ["", "SCP", "SCOTLAND", "POUNDS", "1.7", "1.9"],
+            ["", "ILS", "ISRAEL", "NEW SHEQEL", "0.4209", "0.4715"], ["", "BAD", "x", "y", "n/a", "1"]]
+    cur = canada.rows_to_currencies(rows, scrape.ISO_ACTIVE)
+    assert set(cur) == {"USD", "ILS"} and cur["ILS"]["tiers"][0] == {"from": 1, "buy": 0.4209, "sell": 0.4715}
+    assert canada.parse_updated("Last updated: Dec 1, 2026, 8:38:17 AM PST")[1] == "2026-12-01T08:38:00-08:00"
+    assert canada.parse_updated("Last updated: Jul 4, 2026, 12:05:00 PM PDT")[1] == "2026-07-04T12:05:00-07:00"
+
+
 if __name__ == "__main__":
     test_parse_sample(); test_year_rollover()
-    test_market_median_and_outlier(); test_israel_table_with_colspan(); test_israel_text_fallback()
+    test_market_median_and_outlier(); test_israel_table_with_colspan(); test_israel_text_fallback(); test_canada_rows_and_date()
     print("OK")

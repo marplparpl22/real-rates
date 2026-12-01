@@ -237,9 +237,10 @@
       case 'office':
         det.innerHTML = '<span class="chip">' + esc(officeShort(res.office)) + '</span>' + esc(res.legs.map(sideWord).join(' → ')) +
           (res.fee ? ' · комиссия ' + res.fee + ' ' + esc(res.office.base === 'RUB' ? '₽' : res.office.base) + ' учтена' : '') +
-          (res.alternatives && res.alternatives.length ? ' · ' + res.alternatives.map(function (a) {
-            return '<button class="link" data-act="office" data-id="' + esc(a.id) + '">курс: ' + esc(officeShort(a)) + '</button>';
-          }).join(' ') : '');
+          (res.alternatives && res.alternatives.length ? '<div class="tip">Сравнить: ' + res.alternatives.map(function (a) {
+            return '<button class="link" data-act="office" data-id="' + esc(a.office.id) + '">' + esc(officeShort(a.office)) + ' — ' +
+              fmtAmount(a.out) + ' ' + esc(state.to) + '</button>';
+          }).join(' · ') + '</div>' : '');
         ref.innerHTML = lossHtml(res);
         break;
       case 'manual':

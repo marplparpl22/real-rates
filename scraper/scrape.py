@@ -363,6 +363,7 @@ def main() -> int:
     ap.add_argument("--save-html", help="сохранить скачанную страницу (для отладки)")
     ap.add_argument("--out", default=str(OUT))
     ap.add_argument("--no-reference", action="store_true")
+    ap.add_argument("--force-all", action="store_true", help="забрать все источники, даже если недавно обновлялись")
     args = ap.parse_args()
 
     out_path = pathlib.Path(args.out)
@@ -386,6 +387,25 @@ def main() -> int:
 
     offices = [office]
     old_offices = {o.get("id"): o for o in (old.get("offices") or [])}
+
+    # Канада — открывается в браузере без окна, поэтому не чаще раза в ~55 минут
+    if not args.no_reference:
+        prev = old_offices.get("ca-vbce")
+        age_min = 1e9
+        if prev and prev.get("fetched_at"):
+            age_min = (now_utc - dt.datetime.fromisoformat(prev["fetched_at"])).total_seconds() / 60
+        if age_min >= 55 or args.force_all:
+            try:
+                import canada
+                ca = canada.fetch_and_parse(log, ISO_ACTIVE)
+                ca["fetched_at"] = now_utc.isoformat()
+                offices.append(ca)
+            except Exception as e:  # noqa: BLE001
+                log("WARN Канада (VBCE):", e)
+                if prev:
+                    offices.append(prev)
+        elif prev:
+            offices.append(prev)
 
     # Израиль — необязательный источник: при ошибке оставляем прошлые данные
     if not args.no_reference:

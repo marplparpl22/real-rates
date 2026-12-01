@@ -41,7 +41,8 @@ jobs:
           node --test tests/engine.test.js
 
       - name: Забрать курсы
-        run: python scraper/scrape.py --save-html /tmp/ligovka.html
+        # при ручном запуске и изменении кода — все источники сразу (Канада иначе раз в ~55 минут)
+        run: python scraper/scrape.py --save-html /tmp/ligovka.html ${{ github.event_name != 'schedule' && '--force-all' || '' }}
 
       - name: Снимок страницы при ошибке
         if: failure()

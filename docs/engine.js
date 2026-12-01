@@ -116,7 +116,11 @@
       if (o) {
         var oc = officeConvert(o, amount, from, to, cfg.officeFee ? officeFee(o) : 0);
         res.kind = 'office'; res.out = oc.out; res.legs = oc.legs; res.fee = oc.fee;
-        res.office = o; res.alternatives = officesFor(data, from, to).filter(function (x) { return x !== o; });
+        res.office = o;
+        // другие обменники для той же пары — сразу с результатом, чтобы сравнить
+        res.alternatives = officesFor(data, from, to).filter(function (x) { return x !== o; }).map(function (a) {
+          return { office: a, out: officeConvert(a, amount, from, to, cfg.officeFee ? officeFee(a) : 0).out };
+        });
       } else {
         var m = manualRate(cfg, from, to);
         if (m) { res.kind = 'manual'; res.out = amount * m.r; res.manual = m; }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Реальный курс</title>
-<meta name="description" content="Конвертер валют: официальный курс, обменник, карта, банкомат">
+<meta name="description" content="Конвертер валют: рыночный курс, обменник, карта, банкомат">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -29,7 +29,7 @@
   </section>
 
   <nav class="modes" aria-label="Как считать">
-    <button data-mode="cb">ЦБ</button>
+    <button data-mode="market">Рынок</button>
     <button data-mode="office">Обменник</button>
     <button data-mode="card">Карта</button>
     <button data-mode="atm">Банкомат</button>
@@ -100,7 +100,7 @@
 
 <!-- Курсы обменника -->
 <div class="screen" id="rates" hidden>
-  <header><button class="back" data-close>‹</button><h2>Курсы Лиговки</h2><span></span></header>
+  <header><button class="back" data-close>‹</button><h2>Курсы обменников</h2><span></span></header>
   <div class="scroll" id="rates-body"></div>
 </div>
 
@@ -108,7 +108,7 @@
 <div class="sheet-bg" id="menu" hidden>
   <div class="sheet">
     <button class="item" id="m-card">Моя карта: комиссии</button>
-    <button class="item" id="m-rates">Курсы обменника «Лиговский»</button>
+    <button class="item" id="m-rates">Курсы обменников</button>
     <label class="item toggle"><span id="m-fee-label">Лиговка: учитывать комиссию</span><input type="checkbox" id="m-fee"><i></i></label>
     <button class="item" id="m-refresh">Обновить курсы</button>
     <a class="item" id="m-site" target="_blank" rel="noopener">Сайт Лиговки</a>
@@ -121,12 +121,12 @@
 <div class="screen" id="about" hidden>
   <header><button class="back" data-close>‹</button><h2>Как это работает</h2><span></span></header>
   <div class="scroll prose">
-    <p><b>ЦБ</b> — официальный курс, все валюты мира. Рубль — по ЦБ РФ, остальные — по данным центробанков (сервис Frankfurter). Реально по такому курсу не купить, это ориентир.</p>
-    <p><b>Обменник</b> — наличные. Для пар с рублём — реальный курс обменника «Лиговский» (Санкт-Петербург), робот проверяет его сайт каждые 15 минут: отдаёте рубли — курс продажи, отдаёте валюту — курс покупки, ступени «от 1000» учитываются. Для других пар введите курс с табло обменника — он сохранится.</p>
-    <p><b>Карта</b> — оплата картой за границей: официальный курс плюс комиссия вашего банка за валюту (настраивается в «Моя карта»).</p>
+    <p><b>Рынок</b> — межбанковский курс, все валюты мира. Сверяется по нескольким бесплатным источникам, обновляется раз в день. Человеку по нему не купить — это ориентир и основа для расчёта карты.</p>
+    <p><b>Обменник</b> — реальный курс наличных. Обменник выбирается по местной валюте: рубль — «Лиговский» (Санкт-Петербург, проверка каждые 15 минут), шекель — банк Мизрахи-Тфахот (Израиль). Отдаёте местную валюту — курс продажи, отдаёте иностранную — курс покупки; ступени «от 1000» учитываются. Для остальных пар введите курс с табло — он сохранится.</p>
+    <p><b>Карта</b> — оплата картой за границей: рыночный курс плюс комиссия вашего банка за валюту (настраивается в «Моя карта»).</p>
     <p><b>Банкомат</b> — снятие наличных: как карта, плюс комиссия вашего банка и владельца банкомата.</p>
-    <p>Сумму можно вводить и в нижней строке — приложение посчитает, сколько нужно отдать. Строка «потеря» показывает разницу с официальным курсом.</p>
-    <p class="muted">Данные: ligovka.ru, cbr-xml-daily.ru (ЦБ РФ), frankfurter.dev (центробанки). Приложение не связано с обменником и банками; перед сделкой сверяйте курс на месте.</p>
+    <p>Сумму можно вводить и в нижней строке — приложение посчитает, сколько нужно отдать. Строка «потеря» показывает разницу с рыночным курсом.</p>
+    <p class="muted">Данные: ligovka.ru, mizrahi-tefahot.co.il, currency-api, open.er-api.com, frankfurter.dev. Приложение не связано с обменниками и банками; перед сделкой сверяйте курс на месте.</p>
   </div>
 </div>
 

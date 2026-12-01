@@ -540,6 +540,83 @@
    },
    "cross": {},
    "fetched_at": "2026-12-01T14:45:00+00:00"
+  },
+  {
+   "id": "il-mizrahi",
+   "name": "Банк Мизрахи-Тфахот",
+   "short": "Израиль",
+   "city": "Израиль",
+   "base": "ILS",
+   "updated_at": "2026-12-01",
+   "fee_base": null,
+   "notes": [],
+   "currencies": {
+    "USD": {
+     "name": "דולר ארה\"ב",
+     "per": 1,
+     "tiers": [
+      {
+       "from": 1,
+       "buy": 3.1753,
+       "sell": 3.3382
+      }
+     ]
+    },
+    "EUR": {
+     "name": "אירו",
+     "per": 1,
+     "tiers": [
+      {
+       "from": 1,
+       "buy": 3.4667,
+       "sell": 3.6447
+      }
+     ]
+    },
+    "CAD": {
+     "name": "דולר קנדי",
+     "per": 1,
+     "tiers": [
+      {
+       "from": 1,
+       "buy": 2.1855,
+       "sell": 2.3821
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "ca-test",
+   "name": "Test CA",
+   "short": "Канада",
+   "city": "Ванкувер",
+   "base": "CAD",
+   "fee_base": null,
+   "currencies": {
+    "USD": {
+     "name": "US",
+     "per": 1,
+     "tiers": [
+      {
+       "from": 1,
+       "buy": 1.38,
+       "sell": 1.45
+      }
+     ]
+    },
+    "ILS": {
+     "name": "ILS",
+     "per": 1,
+     "tiers": [
+      {
+       "from": 1,
+       "buy": 0.4,
+       "sell": 0.47
+      }
+     ]
+    }
+   }
   }
  ],
  "reference": null

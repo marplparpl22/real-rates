@@ -14,14 +14,14 @@ data.reference = {
 const r2 = (x) => Math.round(x * 100) / 100;
 const C = (amt, f, t, mode, cfg) => E.compute(data, amt, f, t, mode, cfg);
 
-// ---------------- ЦБ
-test('ЦБ: любая пара через USD-базу', () => {
-  const r = C(100, 'OMR', 'EGP', 'cb');
-  assert.equal(r.kind, 'cb');
+// ---------------- Рынок
+test('Рынок: любая пара через USD-базу', () => {
+  const r = C(100, 'OMR', 'EGP', 'market');
+  assert.equal(r.kind, 'market');
   assert.equal(r2(r.out), r2(100 / 0.3845 * 47.5));
 });
-test('ЦБ: нет валюты в справочнике → none', () => {
-  assert.equal(C(100, 'USD', 'GYD', 'cb').kind, 'none');
+test('Рынок: нет валюты в справочнике → none', () => {
+  assert.equal(C(100, 'USD', 'GYD', 'market').kind, 'none');
 });
 
 // ---------------- Обменник: Лиговка
@@ -46,13 +46,32 @@ test('Обменник: пара без рубля НЕ считается че�
   assert.equal(r.kind, 'fallback');                 // нет курса с табло → официальный с пометкой
   assert.equal(r2(r.out), r2(1000 / 0.86));
 });
-test('Обменник: курс с табло для любой пары', () => {
-  const cfg = { manual: { 'USD>ILS': { r: 3.18, date: '2026-12-01' } } };
-  const r = C(500, 'USD', 'ILS', 'office', cfg);
+test('Обменник: курс с табло для пары без обменника', () => {
+  const cfg = { manual: { 'USD>OMR': { r: 0.37, date: '2026-12-01' } } };
+  const r = C(500, 'USD', 'OMR', 'office', cfg);
   assert.equal(r.kind, 'manual');
-  assert.equal(r2(r.out), 1590);
-  assert.ok(Math.abs(r.lossPct - (1 - 3.18 / 3.25) * 100) < 1e-9);
-  assert.equal(C(500, 'ILS', 'USD', 'office', cfg).kind, 'fallback'); // обратное направление — отдельный курс
+  assert.equal(r2(r.out), 185);
+  assert.equal(C(500, 'OMR', 'USD', 'office', cfg).kind, 'fallback'); // обратное направление — отдельный курс
+});
+test('Израиль: USD→ILS по покупке банка, ILS→USD по продаже', () => {
+  const r = C(100, 'USD', 'ILS', 'office');
+  assert.equal(r.kind, 'office'); assert.equal(r.office.id, 'il-mizrahi');
+  assert.equal(r2(r.out), 317.53);
+  assert.equal(r2(C(3338.2, 'ILS', 'USD', 'office').out), 1000);
+  assert.ok(Math.abs(r.lossPct - (1 - 3.1753 / 3.25) * 100) < 1e-9);
+});
+test('Обменник выбирается по местной валюте: RUB → Лиговка, ILS → Израиль', () => {
+  assert.equal(C(100, 'USD', 'RUB', 'office').office.id, 'ligovka');
+  assert.equal(C(100, 'EUR', 'ILS', 'office').office.id, 'il-mizrahi');
+  assert.equal(C(100, 'EUR', 'USD', 'office').kind, 'fallback');     // ни RUB, ни ILS, ни CAD
+});
+test('Два подходящих обменника (CAD↔ILS): по умолчанию первый, можно переключить', () => {
+  const r = C(100, 'CAD', 'ILS', 'office');
+  assert.equal(r.office.id, 'il-mizrahi');
+  assert.deepEqual(r.alternatives.map(o => o.id), ['ca-test']);
+  const r2_ = C(100, 'CAD', 'ILS', 'office', { officePick: { 'CAD-ILS': 'ca-test' } });
+  assert.equal(r2_.office.id, 'ca-test');
+  assert.equal(Math.round(r2_.out * 100) / 100, Math.round(100 / 0.47 * 100) / 100);
 });
 
 // ---------------- Карта

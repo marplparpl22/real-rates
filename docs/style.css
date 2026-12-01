@@ -210,3 +210,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .btn { display: block; width: 100%; margin-top: 18px; padding: 15px; border-radius: 12px; background: var(--op); color: var(--op-text); font-weight: 700; font-size: 17px; }
 .btn.ghost { background: none; color: var(--bad); font-weight: 600; margin-top: 6px; }
 @media (max-height: 700px) { .modes { margin-top: 6px; } .modes button { padding: 6px 0; font-size: 14px; } }
+
+/* ---------- вкладки обменников ---------- */
+.otabs { display: flex; gap: 6px; padding: 10px 14px 0; flex-wrap: wrap; }
+.otabs button { padding: 8px 14px; border-radius: 9px; background: #1c1c1e; color: var(--text); font-weight: 700; font-size: 16px; }
+.otabs button.on { background: var(--op); color: var(--op-text); }

@@ -1,21 +1,21 @@
 /*
  * RateEngine — расчёт обмена в четырёх режимах.
  *
- *   cb     — официальный курс (центробанки; рубль — по ЦБ РФ). Любая пара из ~200 валют.
- *   office — наличные в обменнике:
- *              • пары с рублём — обменник «Лиговский» (СПб): покупка/продажа по направлению,
- *                ступени по сумме, номинал «за N», комиссия за операцию;
- *              • любые другие пары — «курс с табло», который пользователь ввёл сам;
- *              • иначе данных нет → показывается официальный курс с пометкой.
- *   card   — оплата картой: официальный курс + комиссия банка за валюту (fxPct, обычно 2.5%).
+ *   market — рыночный (межбанковский) курс: медиана нескольких источников. Любая пара из ~160 валют.
+ *   office — наличные в обменнике. Обменник выбирается по местной валюте пары:
+ *              RUB → «Лиговский» (СПб), ILS → банк Мизрахи-Тфахот, CAD → канадский обменник …
+ *              Если подходят два (CAD↔ILS) — cfg.officePick[пара] или первый по порядку в rates.json.
+ *              Иначе — «курс с табло», введённый вручную; иначе рыночный с пометкой (fallback).
+ *   card   — оплата картой: рыночный курс + комиссия банка за валюту (fxPct, обычно 2.5%).
  *   atm    — снятие в банкомате: как карта + фикс. комиссия своего банка (в валюте «Отдаю»)
  *            + комиссия владельца банкомата (в валюте «Получаю»).
  *
  * Направление везде одно: клиент ОТДАЁТ amount валюты `from` и ПОЛУЧАЕТ валюту `to`.
  * Для карты/банкомата `from` — валюта счёта карты, `to` — местная валюта покупки/снятия.
  *
- * Модель обменника (rates.json → offices[0]): база RUB; currencies[code] = {per, tiers:[{from,buy,sell}]},
- *   buy — обменник покупает валюту у клиента, sell — продаёт клиенту, from — ступень в единицах валюты.
+ * Модель обменника (rates.json → offices[]): base — местная валюта; currencies[code] = {per, tiers:[{from,buy,sell}]}
+ *   (единиц base за per единиц code); buy — обменник покупает валюту у клиента, sell — продаёт клиенту,
+ *   from — ступень в единицах валюты; fee_rub/fee_base — комиссия за операцию в местной валюте.
  *
  * Работает в браузере (window.RateEngine) и в Node (module.exports) — для тестов.
  */
@@ -38,16 +38,24 @@
     return (s && s[code]) || null;
   }
 
-  // ------------------------------------------------------------ обменник «Лиговский»
-  function office(data) { return data && data.offices && data.offices[0] ? data.offices[0] : null; }
-  function inOffice(data, code) {
-    var o = office(data);
-    return !!(o && (code === o.base || (o.currencies && o.currencies[code])));
+  // ------------------------------------------------------------ обменники
+  function offices(data) { return (data && data.offices) || []; }
+  function officeById(data, id) { return offices(data).filter(function (o) { return o.id === id; })[0] || null; }
+  function office(data) { return offices(data)[0] || null; }            // Лиговка (совместимость)
+  function has(o, code) { return code === o.base || !!(o.currencies && o.currencies[code]); }
+  // Обменники, которые меняют эту пару: местная валюта обменника — одна из двух
+  function officesFor(data, from, to) {
+    if (from === to) return [];
+    return offices(data).filter(function (o) {
+      return (from === o.base || to === o.base) && has(o, from) && has(o, to);
+    });
   }
-  // Лиговка — только для пар с рублём (рубли интересуют только в контексте этого обменника)
-  function officeApplies(data, from, to) {
-    var o = office(data);
-    return !!(o && from !== to && (from === o.base || to === o.base) && inOffice(data, from) && inOffice(data, to));
+  function inOffice(data, code) { return offices(data).some(function (o) { return has(o, code); }); }
+  function pickOffice(data, from, to, cfg) {
+    var list = officesFor(data, from, to);
+    if (!list.length) return null;
+    var want = cfg && cfg.officePick && cfg.officePick[[from, to].sort().join('-')];
+    return list.filter(function (o) { return o.id === want; })[0] || list[0];
   }
   function tierFor(cur, units) {
     var t = cur.tiers[0];
@@ -56,30 +64,31 @@
   }
   function officeBuys(cur, amount) {
     var t = tierFor(cur, amount);
-    return { rub: amount * t.buy / cur.per, tier: t, side: 'buy', rate: t.buy };
+    return { local: amount * t.buy / cur.per, tier: t, side: 'buy', rate: t.buy };
   }
-  function officeSells(cur, rub) {
+  function officeSells(cur, local) {
     var tiers = cur.tiers;
     for (var i = tiers.length - 1; i >= 0; i--) {
-      var units = rub / (tiers[i].sell / cur.per);
+      var units = local / (tiers[i].sell / cur.per);
       if (units >= tiers[i].from || i === 0) return { units: units, tier: tiers[i], side: 'sell', rate: tiers[i].sell };
     }
   }
-  function officeConvert(data, amount, from, to, feeRub) {
-    var o = office(data), legs = [], rub, leg, fee = 0, out;
-    if (from === o.base) rub = amount;
+  function officeFee(o) { return o.fee_base || o.fee_rub || 0; }
+  function officeConvert(o, amount, from, to, fee) {
+    var legs = [], local, leg, used = 0, out;
+    if (from === o.base) local = amount;
     else {
       leg = officeBuys(o.currencies[from], amount); leg.code = from; leg.per = o.currencies[from].per;
-      legs.push(leg); rub = leg.rub;
+      legs.push(leg); local = leg.local;
     }
-    if (amount > 0 && feeRub) { rub -= feeRub; fee = feeRub; }
-    if (rub < 0) rub = 0;
-    if (to === o.base) out = rub;
+    if (amount > 0 && fee) { local -= fee; used = fee; }
+    if (local < 0) local = 0;
+    if (to === o.base) out = local;
     else {
-      leg = officeSells(o.currencies[to], rub); leg.code = to; leg.per = o.currencies[to].per;
+      leg = officeSells(o.currencies[to], local); leg.code = to; leg.per = o.currencies[to].per;
       legs.push(leg); out = leg.units;
     }
-    return { out: out, legs: legs, fee: fee };
+    return { out: out, legs: legs, fee: used };
   }
 
   // ------------------------------------------------------------ «курс с табло»
@@ -90,9 +99,9 @@
   }
 
   /*
-   * Главная функция. cfg: { officeFee: bool, fxPct, atmBankFee, atmOwnerFee, manual }.
+   * Главная функция. cfg: { officeFee: bool, officePick, fxPct, atmBankFee, atmOwnerFee, manual }.
    * Результат: { mode, kind, out, ref, lossPct, ... }
-   *   kind: 'same' | 'cb' | 'office' | 'manual' | 'fallback' | 'card' | 'atm' | 'none'
+   *   kind: 'same' | 'market' | 'office' | 'manual' | 'fallback' | 'card' | 'atm' | 'none'
    */
   function compute(data, amount, from, to, mode, cfg) {
     cfg = cfg || {};
@@ -103,10 +112,11 @@
     res.ref = ref;
 
     if (mode === 'office') {
-      if (officeApplies(data, from, to)) {
-        var o = office(data);
-        var oc = officeConvert(data, amount, from, to, cfg.officeFee ? (o.fee_rub || 0) : 0);
+      var o = pickOffice(data, from, to, cfg);
+      if (o) {
+        var oc = officeConvert(o, amount, from, to, cfg.officeFee ? officeFee(o) : 0);
         res.kind = 'office'; res.out = oc.out; res.legs = oc.legs; res.fee = oc.fee;
+        res.office = o; res.alternatives = officesFor(data, from, to).filter(function (x) { return x !== o; });
       } else {
         var m = manualRate(cfg, from, to);
         if (m) { res.kind = 'manual'; res.out = amount * m.r; res.manual = m; }
@@ -125,9 +135,9 @@
       res.kind = 'atm'; res.fxPct = cfg.fxPct || 0; res.bankFee = bank; res.ownerFee = owner;
       res.out = net > 0 ? Math.max(0, refOut(data, net, from, to) / (1 + fx2) - owner) : 0;
     } else {
-      res.kind = 'cb'; res.out = ref;
+      res.kind = 'market'; res.out = ref;
     }
-    if (ref && ref > 0 && res.kind !== 'cb' && res.kind !== 'fallback') res.lossPct = (1 - res.out / ref) * 100;
+    if (ref && ref > 0 && res.kind !== 'market' && res.kind !== 'fallback') res.lossPct = (1 - res.out / ref) * 100;
     return res;
   }
 
@@ -172,7 +182,8 @@
   }
 
   return {
-    office: office, inOffice: inOffice, officeApplies: officeApplies, hasRef: hasRef,
+    offices: offices, office: office, officeById: officeById, officesFor: officesFor, pickOffice: pickOffice,
+    inOffice: inOffice, officeFee: officeFee, hasRef: hasRef,
     tierFor: tierFor, refOut: refOut, refSource: refSource, manualRate: manualRate,
     compute: compute, computeInverse: computeInverse, unitRate: unitRate
   };

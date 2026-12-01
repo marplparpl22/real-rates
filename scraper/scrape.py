@@ -2,9 +2,9 @@
 """Сборщик курсов: наличные курсы обменника + справочные курсы ЦБ РФ / ЕЦБ.
 
 Источники:
-  * https://ligovka.ru/pda/            — Центр обмена СКВ «Лиговский» (СПб), покупка/продажа по ступеням суммы
-  * https://www.cbr-xml-daily.ru/...   — зеркало официального курса ЦБ РФ (справочно)
-  * https://api.frankfurter.dev/v1/... — курсы ЕЦБ (справочно, для валют, которых нет в обменнике, напр. ILS)
+  * https://ligovka.ru/pda/   — Центр обмена СКВ «Лиговский» (СПб): наличные, покупка/продажа по ступеням
+  * israel.py                 — банк Мизрахи-Тфахот: наличные курсы к шекелю
+  * рыночный курс ~160 валют  — медиана currency-api (jsDelivr), open.er-api.com и Frankfurter
 
 Результат: docs/rates.json. Файл перезаписывается только если данные изменились
 (поля generated_at / fetched_at не считаются изменением), чтобы не плодить коммиты.
@@ -28,8 +28,9 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / "rates.json"
 
 LIGOVKA_URL = "https://ligovka.ru/pda/"
-CBR_URLS = ["https://www.cbr-xml-daily.ru/daily_json.js"]
-# Официальные курсы центробанков по ~200 валютам (смешанный курс Frankfurter, база USD)
+# Рыночный (межбанковский) курс — медиана нескольких бесплатных источников, база USD
+OPEN_ER_URL = "https://open.er-api.com/v6/latest/USD"
+# Сводные курсы центробанков по ~200 валютам (Frankfurter) — один из голосов медианы
 FRANKFURTER_RATES = "https://api.frankfurter.dev/v2/rates?base=USD"
 FRANKFURTER_CURRENCIES = "https://api.frankfurter.dev/v2/currencies"
 # Запасной источник (рыночный курс, 200+ валют, CDN jsDelivr / Cloudflare Pages)
@@ -37,7 +38,6 @@ FAWAZ_URLS = [
     "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json",
     "https://latest.currency-api.pages.dev/v1/currencies/usd.json",
 ]
-ECB_URLS = ["https://api.frankfurter.dev/v1/latest", "https://api.frankfurter.app/latest"]
 
 # Действующие валюты ISO 4217 — фильтр от металлов, крипты и устаревших кодов
 ISO_ACTIVE = set("""
@@ -200,6 +200,7 @@ def parse_ligovka(html: str, now: dt.datetime | None = None) -> dict:
     return {
         "id": "ligovka",
         "name": "Центр обмена СКВ «Лиговский»",
+        "short": "Лиговка",
         "city": "Санкт-Петербург",
         "url": "https://ligovka.ru/",
         "base": "RUB",
@@ -232,21 +233,28 @@ def validate_office(o: dict) -> list[str]:
     return errs
 
 
-# ------------------------------------------------------------- reference ----
+# ---------------------------------------------------------------- market ----
 
-def fetch_cbr() -> dict | None:
-    for url in CBR_URLS:
-        try:
-            d = json.loads(http_get(url))
-            per_unit = {k: v["Value"] / v["Nominal"] for k, v in d["Valute"].items()}
-            return {"date": d.get("Date"), "rub_per_unit": per_unit}
-        except Exception as e:  # noqa: BLE001
-            log("WARN ЦБ РФ:", url, e)
-    return None
+def fetch_open_er() -> dict | None:
+    """ExchangeRate-API, открытый эндпоинт без ключа: {result, time_last_update_utc, rates}."""
+    try:
+        from email.utils import parsedate_to_datetime
+        d = json.loads(http_get(OPEN_ER_URL))
+        if d.get("result") != "success":
+            raise ValueError(d.get("result"))
+        per_usd = {k: float(v) for k, v in d["rates"].items() if k in ISO_ACTIVE and v > 0}
+        per_usd["USD"] = 1.0
+        date = None
+        if d.get("time_last_update_utc"):
+            date = parsedate_to_datetime(d["time_last_update_utc"]).date().isoformat()
+        return {"per_usd": per_usd, "date": date}
+    except Exception as e:  # noqa: BLE001
+        log("WARN open.er-api:", e)
+        return None
 
 
 def fetch_frankfurter() -> dict | None:
-    """Смешанные официальные курсы центробанков. Ответ: [{date, base, quote, rate}, ...]."""
+    """Сводные курсы центробанков. Ответ: [{date, base, quote, rate}, ...]."""
     try:
         rows = json.loads(http_get(FRANKFURTER_RATES))
         per_usd, dates = {}, {}
@@ -287,52 +295,53 @@ def fetch_fawaz() -> dict | None:
     return None
 
 
-def fetch_ecb() -> dict | None:
-    for url in ECB_URLS:
-        try:
-            d = json.loads(http_get(url))
-            rates = dict(d["rates"])
-            rates[d.get("base", "EUR")] = 1.0
-            usd = rates["USD"]
-            return {"per_usd": {c: v / usd for c, v in rates.items()}, "date": d.get("date")}
-        except Exception as e:  # noqa: BLE001
-            log("WARN ЕЦБ:", url, e)
-    return None
+def _median(xs: list[float]) -> float:
+    xs = sorted(xs)
+    n = len(xs)
+    return xs[n // 2] if n % 2 else (xs[n // 2 - 1] + xs[n // 2]) / 2
 
 
-def build_reference(cbr: dict | None, world: list[tuple[str, dict | None]]) -> dict | None:
-    """Сводная таблица «единиц валюты за 1 USD» и источник по каждой валюте.
+def build_market(sources: list[tuple[str, dict | None]], outlier: float = 0.03) -> dict | None:
+    """Рыночный курс: по каждой валюте медиана значений всех доступных источников.
 
-    world — список (название_источника, данные) по убыванию приоритета: первый источник
-    задаёт курс, следующие только дополняют недостающие валюты. Рубль — всегда по ЦБ РФ.
+    Значения, отличающиеся от медианы больше чем на `outlier` (3%), отбрасываются как
+    устаревшие/ошибочные — затем медиана берётся заново по оставшимся.
     """
-    per_usd: dict[str, float] = {}
-    source: dict[str, str] = {}
+    votes: dict[str, list[tuple[str, float]]] = {}
     dates: dict[str, str | None] = {}
-    for name, w in world:
+    for name, w in sources:
         if not w:
             continue
         dates[name] = w.get("date")
         for c, v in w["per_usd"].items():
-            if c not in per_usd:
-                per_usd[c] = v
-                source[c] = name
-    if cbr and "USD" in cbr["rub_per_unit"]:
-        rub_usd = cbr["rub_per_unit"]["USD"]
-        per_usd["RUB"] = rub_usd
-        source["RUB"] = "ЦБ РФ"
-        dates["ЦБ РФ"] = cbr.get("date")
-        for c, rub in cbr["rub_per_unit"].items():
-            if c not in per_usd and c in ISO_ACTIVE and rub > 0:
-                per_usd[c] = rub_usd / rub
-                source[c] = "ЦБ РФ"
+            votes.setdefault(c, []).append((name, v))
+    per_usd, nsrc, spread = {}, {}, {}
+    for c, lst in votes.items():
+        med = _median([v for _, v in lst])
+        good = [v for _, v in lst if abs(v / med - 1) <= outlier] or [med]
+        per_usd[c] = _median(good)
+        nsrc[c] = len(good)
+        if len(good) > 1:
+            spread[c] = round((max(good) / min(good) - 1) * 100, 3)
     if len(per_usd) < 2:
         return None
     return {
+        "kind": "market",
         "per_usd": {c: float(f"{v:.8g}") for c, v in sorted(per_usd.items())},
-        "source": dict(sorted(source.items())),
+        "source": {c: "рынок" for c in sorted(per_usd)},
+        "n_sources": dict(sorted(nsrc.items())),
+        "spread_pct": dict(sorted(spread.items())),
         "dates": dates,
     }
+
+
+def log_market_diag(sources, ref, codes=("RUB", "EUR", "CAD", "ILS", "GBP", "AZN", "EGP", "GYD")):
+    """Таблица в лог: значения каждого источника и итог — чтобы видеть расхождения."""
+    names = [n for n, w in sources if w]
+    log("РЫНОК, единиц за 1 USD:", " | ".join(names), "| итог")
+    for c in codes:
+        row = [f"{w['per_usd'].get(c, float('nan')):.4f}" for _, w in sources if w]
+        log(f"  {c}: " + " | ".join(row) + f" | {ref['per_usd'].get(c, float('nan')):.4f}")
 
 
 # ------------------------------------------------------------------ main ----
@@ -375,17 +384,35 @@ def main() -> int:
         return 1
     office["fetched_at"] = now_utc.isoformat()
 
+    offices = [office]
+    old_offices = {o.get("id"): o for o in (old.get("offices") or [])}
+
+    # Израиль — необязательный источник: при ошибке оставляем прошлые данные
+    if not args.no_reference:
+        try:
+            import israel
+            il = israel.fetch_and_parse(log)
+            il["fetched_at"] = now_utc.isoformat()
+            offices.append(il)
+        except Exception as e:  # noqa: BLE001
+            log("WARN Израиль (Мизрахи-Тфахот):", e)
+            if "il-mizrahi" in old_offices:
+                offices.append(old_offices["il-mizrahi"])
+
     reference = (old.get("reference") if old else None)
     if not args.no_reference:
-        world = [("центробанки (Frankfurter)", fetch_frankfurter()),
-                 ("рынок (currency-api)", fetch_fawaz()),
-                 ("ЕЦБ", fetch_ecb())]
-        reference = build_reference(fetch_cbr(), world) or reference
+        sources = [("currency-api", fetch_fawaz()),
+                   ("open.er-api", fetch_open_er()),
+                   ("Frankfurter", fetch_frankfurter())]
+        market = build_market(sources)
+        if market:
+            log_market_diag(sources, market)
+            reference = market
 
     data = {
         "schema": 1,
         "generated_at": now_utc.isoformat(),
-        "offices": [office],
+        "offices": offices,
         "reference": reference,
     }
 

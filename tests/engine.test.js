@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const E = require('../docs/engine.js');
 
-const data = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'docs', 'rates.json'), 'utf8'));
+const data = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'rates-2026-12-01.json') /* фиксированный снимок, не живые курсы */, 'utf8'));
 // официальные курсы для тестов (в реальном файле их заполняет сборщик)
 data.reference = {
   per_usd: { USD: 1, RUB: 78.5, EUR: 0.86, CAD: 1.40, ILS: 3.25, AMD: 386, OMR: 0.3845, EGP: 47.5 },

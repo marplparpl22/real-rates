@@ -68,13 +68,10 @@ jobs:
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 
-  deploy:
+  pages-build:
     needs: scrape
     if: needs.scrape.outputs.changed == 'true' || github.event_name != 'schedule'
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -83,5 +80,14 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: docs
+
+  # Публикация — отдельным заданием, как в шаблоне GitHub: так артефакт гарантированно виден
+  deploy:
+    needs: pages-build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
       - id: deploy
         uses: actions/deploy-pages@v4

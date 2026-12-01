@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generated_at": "2026-12-01T19:46:38+00:00",
+ "generated_at": "2026-12-01T19:50:08+00:00",
  "offices": [
   {
    "id": "ligovka",
@@ -866,7 +866,7 @@
      }
     ]
    },
-   "fetched_at": "2026-12-01T19:46:38+00:00"
+   "fetched_at": "2026-12-01T19:50:08+00:00"
   },
   {
    "id": "ca-vbce",
@@ -876,8 +876,8 @@
    "url": "https://www.vbce.ca/travel-rates",
    "base": "CAD",
    "kind": "exchange",
-   "updated_label": null,
-   "updated_at": null,
+   "updated_label": "Dec 1, 2026, 8:38:17 AM PST",
+   "updated_at": "2026-12-01T08:38:00-08:00",
    "fee_base": null,
    "notes": [
     "Курс обменника VBCE для наличных, комиссии нет. Филиалы в Ванкувере и округе."
@@ -1654,7 +1654,7 @@
      ]
     }
    },
-   "fetched_at": "2026-12-01T19:46:38+00:00"
+   "fetched_at": "2026-12-01T19:50:08+00:00"
   },
   {
    "id": "il-mizrahi",
@@ -1805,7 +1805,7 @@
      ]
     }
    },
-   "fetched_at": "2026-12-01T19:46:38+00:00"
+   "fetched_at": "2026-12-01T19:50:08+00:00"
   }
  ],
  "reference": {

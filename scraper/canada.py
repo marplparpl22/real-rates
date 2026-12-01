@@ -61,6 +61,11 @@ def fetch_and_parse(log, iso: set[str]) -> dict:
         page.goto(URL, wait_until="domcontentloaded", timeout=60000)
         page.wait_for_function("document.querySelectorAll('table tr').length > 5", timeout=45000)
         rows = page.evaluate(EXTRACT_JS)
+        try:   # время обновления подгружается чуть позже таблицы («Last updated: loading...»)
+            page.wait_for_function(
+                "/Last updated:\\s*[A-Z][a-z]{2}/.test(document.body.innerText)", timeout=20000)
+        except Exception:  # noqa: BLE001
+            pass
         body = page.inner_text("body")
         try:
             page.get_by_role("button", name=re.compile("Exotic", re.I)).click(timeout=5000)

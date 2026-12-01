@@ -75,6 +75,8 @@ def test_canada_rows_and_date():
     assert set(cur) == {"USD", "ILS"} and cur["ILS"]["tiers"][0] == {"from": 1, "buy": 0.4209, "sell": 0.4715}
     assert canada.parse_updated("Last updated: Dec 1, 2026, 8:38:17 AM PST")[1] == "2026-12-01T08:38:00-08:00"
     assert canada.parse_updated("Last updated: Jul 4, 2026, 12:05:00 PM PDT")[1] == "2026-07-04T12:05:00-07:00"
+    assert canada.parse_updated("Last updated: Dec 1, 2026, 8:38:17 a.m. PST")[1] == "2026-12-01T08:38:00-08:00"
+    assert canada.parse_updated("Last updated: Dec 1, 2026, 4:38:17 PM UTC")[1] == "2026-12-01T16:38:00+00:00"
 
 
 if __name__ == "__main__":

@@ -20,12 +20,13 @@ EXTRACT_JS = """() => [...document.querySelectorAll('table tr')].slice(1)
 
 def parse_updated(text: str) -> tuple[str | None, str | None]:
     """«Last updated: Dec 1, 2026, 8:38:17 AM PST» → ISO с поясом Ванкувера."""
-    m = re.search(r"Last updated:\s*([A-Z][a-z]{2})[a-z]*\.? (\d{1,2}), (\d{4}),? (\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AP]M)\s*(P[SD]T)?", text)
+    m = re.search(r"Last updated:\s*([A-Z][a-z]{2})[a-z]*\.? (\d{1,2}),? (\d{4}),?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AaPp])\.?\s?[Mm]\.?\s*(P[SD]T|UTC|GMT)?", text)
     if not m:
         return None, None
     mon, day, year = MONTHS.get(m.group(1)), int(m.group(2)), int(m.group(3))
-    hh, mm = int(m.group(4)) % 12 + (12 if m.group(7) == "PM" else 0), int(m.group(5))
-    tz = dt.timezone(dt.timedelta(hours=-7 if m.group(8) == "PDT" else -8))
+    hh, mm = int(m.group(4)) % 12 + (12 if m.group(7).upper() == "P" else 0), int(m.group(5))
+    off = {"PDT": -7, "PST": -8, "UTC": 0, "GMT": 0}.get(m.group(8) or "PST", -8)
+    tz = dt.timezone(dt.timedelta(hours=off))
     d = dt.datetime(year, mon, day, hh, mm, tzinfo=tz)
     return m.group(0).replace("Last updated:", "").strip(), d.isoformat()
 
@@ -54,7 +55,9 @@ def fetch_and_parse(log, iso: set[str]) -> dict:
             browser = p.chromium.launch(channel="chrome", headless=True)   # Chrome уже стоит на раннере
         except Exception:  # noqa: BLE001
             browser = p.chromium.launch(headless=True)
-        page = browser.new_page(locale="en-CA")
+        # формат даты на странице зависит от языка и часового пояса браузера — фиксируем ванкуверские
+        ctx = browser.new_context(locale="en-US", timezone_id="America/Vancouver")
+        page = ctx.new_page()
         page.goto(URL, wait_until="domcontentloaded", timeout=60000)
         page.wait_for_function("document.querySelectorAll('table tr').length > 5", timeout=45000)
         rows = page.evaluate(EXTRACT_JS)
@@ -69,6 +72,9 @@ def fetch_and_parse(log, iso: set[str]) -> dict:
 
     cur = rows_to_currencies(rows, iso)
     label, updated_at = parse_updated(body)
+    if not updated_at:
+        i = body.lower().find("updated")
+        log("DEBUG Канада: дата не распознана, рядом с 'updated':", body[max(0, i - 60): i + 120].replace("\n", " ") if i >= 0 else "(нет)")
     o = {
         "id": "ca-vbce",
         "name": "VBCE (Vancouver Bullion & Currency Exchange)",

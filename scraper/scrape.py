@@ -251,13 +251,15 @@ def fetch_frankfurter() -> dict | None:
         rows = json.loads(http_get(FRANKFURTER_RATES))
         per_usd, dates = {}, {}
         for r in rows:
-            if r.get("base") == "USD" and r.get("rate", 0) > 0:
-                per_usd[r["quote"]] = float(r["rate"])
-                dates[r["quote"]] = r.get("date")
+            base, quote = str(r.get("base", "")).upper(), str(r.get("quote", "")).upper()
+            if base == "USD" and r.get("rate", 0) > 0:
+                per_usd[quote] = float(r["rate"])
+                dates[quote] = r.get("date")
         allowed = None
         try:
             cur = json.loads(http_get(FRANKFURTER_CURRENCIES))
-            allowed = {c["iso_code"] for c in cur if c.get("type") == "currency" and not c.get("end_date")}
+            # по умолчанию API отдаёт только действующие валюты; end_date — дата последней публикации
+            allowed = {str(c["iso_code"]).upper() for c in cur if c.get("type") == "currency"}
         except Exception as e:  # noqa: BLE001
             log("WARN Frankfurter currencies:", e)
         keep = lambda c: c in ISO_ACTIVE and (allowed is None or c in allowed)  # noqa: E731

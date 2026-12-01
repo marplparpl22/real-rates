@@ -1,17 +1,17 @@
 :root {
-  --bg: #1c1c1e;
+  --bg: #000000;
   --row: #232325;
   --line: #333336;
   --text: #f5f5f7;
-  --muted: #9a9aa0;
-  --key: #3a3a3c;
-  --key-fn: #2c2c2e;
-  --op: #ff9f0a;
-  --op-text: #1c1c1e;
+  --muted: #e5e5ea;
+  --key: #2c2c2e;
+  --key-fn: #1c1c1e;
+  --op: #ffd60a;
+  --op-text: #000000;
   --ok: #30d158;
   --warn: #ffcc00;
   --bad: #ff6961;
-  --accent: #ff9f0a;
+  --accent: #ffd60a;
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
 }
@@ -46,12 +46,12 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   background: #3a3a3c; font-size: 64px; line-height: 1; box-shadow: 0 0 0 1px rgba(255,255,255,.08) inset;
 }
 .flag.txt { font-size: 18px; font-weight: 700; color: var(--muted); }
-.code { font-weight: 700; font-size: 17px; letter-spacing: .5px; }
+.code { font-weight: 800; font-size: 19px; letter-spacing: .5px; }
 .val { flex: 1; min-width: 0; text-align: right; }
-.lbl { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .6px; }
+.lbl { color: var(--text); font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; }
 .amt {
   font-size: 52px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap;
-  overflow: hidden; text-overflow: ellipsis; color: var(--muted); line-height: 1.15;
+  overflow: hidden; text-overflow: ellipsis; color: var(--op); line-height: 1.15; font-weight: 700;
 }
 .row.active .amt { color: var(--text); }
 .amt.s1 { font-size: 42px; } .amt.s2 { font-size: 34px; } .amt.s3 { font-size: 27px; }
@@ -59,16 +59,17 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 /* ---------- строка курса ---------- */
 .info { flex: 0 0 auto; padding: 10px 18px 10px; min-height: 78px; border-bottom: 1px solid var(--line); }
-.rate { font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums; }
-.detail, .ref { color: var(--muted); font-size: 13.5px; margin-top: 3px; }
-.ref b { color: var(--text); font-weight: 600; }
+.rate { font-weight: 800; font-size: 20px; font-variant-numeric: tabular-nums; }
+.detail, .ref { color: var(--text); font-size: 16px; margin-top: 4px; line-height: 1.35; }
+.ref b { color: var(--op); font-weight: 700; }
 .chip {
   display: inline-block; padding: 1px 7px; border-radius: 6px; font-size: 12px; font-weight: 700;
   vertical-align: 1px; margin-right: 4px; background: rgba(48,209,88,.16); color: var(--ok);
 }
 .chip.warn { background: rgba(255,204,0,.16); color: var(--warn); }
 .chip.bad { background: rgba(255,105,97,.16); color: var(--bad); }
-.loss { color: var(--bad); font-weight: 600; }
+.loss { color: var(--bad); font-weight: 700; }
+.gain { color: var(--ok); font-weight: 700; }
 
 /* ---------- клавиатура ---------- */
 .pad {
@@ -76,7 +77,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   gap: 1px; background: var(--bg); min-height: 0;
 }
 .pad button {
-  background: var(--key); font-size: 32px; font-weight: 500; display: grid; place-items: center;
+  background: var(--key); font-size: 34px; font-weight: 600; display: grid; place-items: center;
   transition: filter .08s;
 }
 .pad button.fn { background: var(--key-fn); font-size: 28px; }
@@ -89,7 +90,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   padding: 6px 10px calc(6px + var(--safe-b)); border-top: 1px solid var(--line);
 }
 .bar > button { width: 48px; height: 44px; font-size: 26px; color: var(--text); }
-.status { text-align: center; font-size: 12.5px; color: var(--muted); line-height: 1.35; }
+.status { text-align: center; font-size: 15px; color: var(--text); line-height: 1.35; }
 .status .ok { color: var(--ok); } .status .warn { color: var(--warn); } .status .bad { color: var(--bad); }
 
 /* ---------- экраны ---------- */
@@ -110,17 +111,17 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   color: var(--text); font-size: 17px; outline: none; user-select: text; -webkit-user-select: text;
 }
 .list { list-style: none; margin: 0; padding: 0 0 calc(20px + var(--safe-b)); overflow-y: auto; flex: 1; -webkit-overflow-scrolling: touch; }
-.list .sec { padding: 14px 18px 6px; color: var(--muted); font-size: 12.5px; text-transform: uppercase; letter-spacing: .6px; }
+.list .sec { padding: 14px 18px 6px; color: var(--op); font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; }
 .list li.c { display: flex; align-items: center; gap: 14px; padding: 9px 18px; }
 .list li.c:active { background: #2c2c2e; }
 .list li.c .flag { width: 40px; height: 40px; font-size: 54px; flex: 0 0 40px; }
 .list li.c .nm { flex: 1; min-width: 0; font-size: 17px; }
-.list li.c .nm small { display: block; color: var(--muted); font-size: 12.5px; }
-.list li.c .cd { font-weight: 700; font-size: 18px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.list li.c .nm small { display: block; color: var(--muted); font-size: 14px; }
+.list li.c .cd { font-weight: 800; font-size: 19px; color: var(--text); font-variant-numeric: tabular-nums; }
 .list li.c.sel .cd { color: var(--accent); }
 
 .scroll { overflow-y: auto; flex: 1; padding: 0 0 calc(24px + var(--safe-b)); -webkit-overflow-scrolling: touch; user-select: text; -webkit-user-select: text; }
-.src { padding: 12px 18px; color: var(--muted); font-size: 14px; border-bottom: 1px solid var(--line); }
+.src { padding: 12px 18px; color: var(--muted); font-size: 15px; border-bottom: 1px solid var(--line); }
 .src b { color: var(--text); }
 .notes { padding: 8px 18px; color: var(--bad); font-size: 13.5px; border-bottom: 1px solid var(--line); }
 .notes p { margin: 4px 0; }
@@ -135,7 +136,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .rt th:first-child, .rt td:first-child { text-align: left; color: var(--muted); font-size: 14px; width: 30%; }
 .prose { padding: 8px 18px 30px; line-height: 1.5; }
 .prose p { margin: 12px 0; }
-.muted { color: var(--muted); font-size: 14px; }
+.muted { color: var(--muted); font-size: 15px; }
 
 /* ---------- меню-шторка ---------- */
 .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 30; display: flex; align-items: flex-end; }
@@ -180,14 +181,14 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 /* ---------- режимы ---------- */
 .modes {
   flex: 0 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
-  margin: 8px 12px 0; padding: 3px; background: #2c2c2e; border-radius: 11px;
+  margin: 8px 12px 0; padding: 3px; background: #1c1c1e; border-radius: 11px;
 }
-.modes button { padding: 8px 0; border-radius: 8px; font-size: 15px; font-weight: 600; color: var(--muted); }
-.modes button.on { background: #636366; color: var(--text); }
+.modes button { padding: 9px 0; border-radius: 8px; font-size: 16px; font-weight: 700; color: var(--text); }
+.modes button.on { background: var(--op); color: var(--op-text); }
 .amt.dim { opacity: .55; }
 .chip.blue { background: rgba(10,132,255,.18); color: #64aaff; }
 .link { color: var(--accent); font-weight: 600; font-size: inherit; text-decoration: underline; text-underline-offset: 2px; }
-.tip { color: var(--muted); font-size: 12.5px; margin-top: 3px; }
+.tip { color: var(--text); font-size: 15px; margin-top: 4px; }
 .tip.bad { color: var(--bad); }
 
 /* ---------- формы ---------- */

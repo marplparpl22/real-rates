@@ -205,8 +205,9 @@
   }
   function lossHtml(res) {
     if (!(res.ref > 0) || res.lossPct === null || !(res.amount > 0)) return '';
-    return 'По официальному курсу: <b>' + fmtAmount(res.ref) + ' ' + state.to + '</b> · <span class="loss">' +
-      (res.lossPct >= 0 ? 'потеря ' : 'выгода ') + Math.abs(res.lossPct).toFixed(1) + '%</span>';
+    var gain = res.lossPct < 0;
+    return 'По официальному курсу: <b>' + fmtAmount(res.ref) + ' ' + state.to + '</b> · <span class="' + (gain ? 'gain' : 'loss') + '">' +
+      (gain ? 'выгода ' : 'потеря ') + Math.abs(res.lossPct).toFixed(1) + '%</span>';
   }
   function sideWord(leg) {
     return (leg.side === 'buy' ? 'покупка ' : 'продажа ') + leg.code + ' ' + fmtRate(leg.rate) +

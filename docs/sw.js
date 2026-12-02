@@ -1,5 +1,5 @@
 /* Service Worker: приложение работает без сети; курсы — сначала из сети, при ошибке из кэша. */
-var CACHE = 'rr-v5';
+var CACHE = 'rr-v6';
 var SHELL = ['./', 'index.html', 'style.css', 'engine.js', 'app.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 

@@ -187,9 +187,18 @@
     var ri = E.computeInverse(data, input, state.from, state.to, state.mode, cfg());
     return { res: ri, give: ri.kind === 'none' ? null : ri.give, get: input };
   }
-  function sizeClass(el, len) {
-    el.classList.remove('s1', 's2', 's3');
-    if (len > 15) el.classList.add('s3'); else if (len > 12) el.classList.add('s2'); else if (len > 9) el.classList.add('s1');
+  // Подгонка шрифта под ширину строки на конкретном телефоне: уменьшаем, пока число не влезет целиком.
+  // Если не влезает даже на минимальном размере — разрешаем перенос, чтобы были видны все цифры.
+  var AMT_MIN = 20;
+  function fitAmount(el) {
+    el.style.fontSize = '';
+    el.classList.remove('wrap');
+    var size = parseFloat(getComputedStyle(el).fontSize);
+    while (el.scrollWidth > el.clientWidth + 1 && size > AMT_MIN) {
+      size = Math.max(AMT_MIN, size - 2);
+      el.style.fontSize = size + 'px';
+    }
+    if (el.scrollWidth > el.clientWidth + 1) el.classList.add('wrap');
   }
 
   function render() {
@@ -202,7 +211,7 @@
       $('.code', row).textContent = codes[side];
       var amt = $('.amt', row);
       var html = state.active === side ? fmtExpr(state.expr) : fmtAmount(c[side]);
-      amt.innerHTML = html; sizeClass(amt, plainLen(html));
+      amt.innerHTML = html; fitAmount(amt);
       amt.classList.toggle('dim', !!(c.res && c.res.kind === 'fallback' && state.active !== side));
     });
     $$('.modes button').forEach(function (b) { b.classList.toggle('on', b.dataset.mode === state.mode); });
@@ -499,6 +508,8 @@
     $('#mn-del').addEventListener('click', function () { delete state.manual[state.from + '>' + state.to]; persist(); hide('#manual'); render(); });
     $$('#card input').forEach(function (i) { i.addEventListener('input', readCard); i.addEventListener('change', readCard); });
     document.addEventListener('visibilitychange', function () { if (!document.hidden) fetchRates(false); });
+    var rz = null;   // поворот экрана / смена ширины — пересчитать размер шрифта
+    window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(render, 100); });
   }
 
   function maybeInstallHint() {

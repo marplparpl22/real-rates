@@ -51,10 +51,10 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .lbl { color: var(--text); font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; }
 .amt {
   font-size: 52px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap;
-  overflow: hidden; text-overflow: ellipsis; color: var(--op); line-height: 1.15; font-weight: 700;
+  overflow: hidden; color: var(--op); line-height: 1.15; font-weight: 700;
 }
 .row.active .amt { color: var(--text); }
-.amt.s1 { font-size: 42px; } .amt.s2 { font-size: 34px; } .amt.s3 { font-size: 27px; }
+.amt.wrap { white-space: normal; word-break: break-all; line-height: 1.1; }
 .amt .ops { color: var(--op); }
 
 /* ---------- строка курса ---------- */
@@ -73,10 +73,11 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 /* ---------- клавиатура ---------- */
 .pad {
-  flex: 1 1 auto; display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 1fr;
+  flex: 1 1 auto; display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: minmax(0, 1fr);
   gap: 1px; background: var(--bg); min-height: 0;
 }
 .pad button {
+  min-height: 0; overflow: hidden;
   background: var(--key); font-size: 34px; font-weight: 600; display: grid; place-items: center;
   transition: filter .08s;
 }
@@ -172,7 +173,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 @media (max-height: 700px) {
   .row { min-height: 84px; padding: 8px 16px; }
-  .amt { font-size: 42px; } .amt.s1 { font-size: 34px; } .amt.s2 { font-size: 28px; } .amt.s3 { font-size: 23px; }
+  .amt { font-size: 42px; }
   .flag { width: 40px; height: 40px; font-size: 54px; }
   .info { min-height: 66px; padding: 6px 16px; }
   .pad button { font-size: 28px; }
@@ -215,3 +216,17 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .otabs { display: flex; gap: 6px; padding: 10px 14px 0; flex-wrap: wrap; }
 .otabs button { padding: 8px 14px; border-radius: 9px; background: #1c1c1e; color: var(--text); font-weight: 700; font-size: 16px; }
 .otabs button.on { background: var(--op); color: var(--op-text); }
+
+/* очень маленькие экраны (iPhone SE 1-го поколения и т.п.) */
+@media (max-height: 620px) {
+  .row { min-height: 66px; padding: 4px 14px; }
+  .amt { font-size: 34px; }
+  .lbl { font-size: 12px; }
+  .flag { width: 32px; height: 32px; font-size: 44px; }
+  .code { font-size: 15px; }
+  .modes { margin-top: 4px; } .modes button { padding: 5px 0; font-size: 13px; }
+  .info { min-height: 0; padding: 4px 14px; }
+  .rate { font-size: 16px; } .detail, .ref, .tip { font-size: 13px; }
+  .pad button { font-size: 24px; } .pad button.op { font-size: 28px; }
+  .bar > button { height: 36px; } .status { font-size: 12px; }
+}

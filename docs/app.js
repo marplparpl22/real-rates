@@ -5,6 +5,7 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
+  var APP_VERSION = '2026-12-14';
   var LS = 'rr.state.v1', LS_DATA = 'rr.data.v1', LS_INSTALL = 'rr.install.v1';
   var FAV = ['RUB', 'USD', 'EUR', 'CAD', 'ILS'];
   var OPS = '+−×÷';
@@ -19,8 +20,7 @@
   if (state.mode === 'cb') state.mode = 'market';
   state.mode = MODES[state.mode] ? state.mode : 'market';
   state.officePick = state.officePick || {};
-  if (typeof state.officeFee !== 'boolean') state.officeFee = typeof state.fee === 'boolean' ? state.fee : true;
-  delete state.fee;
+  delete state.fee; delete state.officeFee;   // комиссию обменника за операцию не учитываем (решение пользователя)
   state.card = state.card || {};
   if (!(state.card.fxPct >= 0)) state.card.fxPct = 2.5;
   if (!(state.card.atmBankFee >= 0)) state.card.atmBankFee = 0;
@@ -35,7 +35,7 @@
   function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* приватный режим */ } }
   function persist() { save(LS, state); }
   function cfg() {
-    return { officeFee: state.officeFee, officePick: state.officePick, fxPct: state.card.fxPct, atmBankFee: state.card.atmBankFee,
+    return { officeFee: false, officePick: state.officePick, fxPct: state.card.fxPct, atmBankFee: state.card.atmBankFee,
       atmOwnerFee: state.card.atmOwnerFee, manual: state.manual };
   }
 
@@ -187,18 +187,25 @@
     var ri = E.computeInverse(data, input, state.from, state.to, state.mode, cfg());
     return { res: ri, give: ri.kind === 'none' ? null : ri.give, get: input };
   }
-  // Подгонка шрифта под ширину строки на конкретном телефоне: уменьшаем, пока число не влезет целиком.
-  // Если не влезает даже на минимальном размере — разрешаем перенос, чтобы были видны все цифры.
+  // Подгонка числа под ширину строки на конкретном телефоне. Порядок: плотнее (межбуквенный интервал),
+  // тоньше (жирность 700 → 600 → 500), мельче (шаг 2 px до 20 px). Не влезло и так — перенос на 2-ю строку.
   var AMT_MIN = 20;
   function fitAmount(el) {
-    el.style.fontSize = '';
+    el.style.fontSize = ''; el.style.fontWeight = ''; el.style.letterSpacing = '';
     el.classList.remove('wrap');
-    var size = parseFloat(getComputedStyle(el).fontSize);
-    while (el.scrollWidth > el.clientWidth + 1 && size > AMT_MIN) {
+    var over = function () { return el.scrollWidth > el.clientWidth + 1; };
+    if (!over()) return;
+    el.style.letterSpacing = '-0.03em';
+    if (!over()) return;
+    el.style.fontWeight = '600';
+    if (!over()) return;
+    var base = parseFloat(getComputedStyle(el).fontSize), size = base;
+    while (over() && size > AMT_MIN) {
       size = Math.max(AMT_MIN, size - 2);
       el.style.fontSize = size + 'px';
+      if (size <= base * 0.8) el.style.fontWeight = '500';
     }
-    if (el.scrollWidth > el.clientWidth + 1) el.classList.add('wrap');
+    if (over()) el.classList.add('wrap');
   }
 
   function render() {
@@ -232,24 +239,6 @@
     return 'По рыночному курсу: <b>' + fmtAmount(res.ref) + ' ' + state.to + '</b> · <span class="' + (gain ? 'gain' : 'loss') + '">' +
       (gain ? 'выгода ' : 'потеря ') + Math.abs(res.lossPct).toFixed(1) + '%</span>';
   }
-  // Обменник с комиссией за операцию: отдельно «курс против рынка» и «сколько съела комиссия».
-  // Иначе на маленьких суммах (1 $) кажется, что курс плохой, хотя виновата фиксированная комиссия.
-  function officeFeeHtml(res, cur) {
-    if (!(res.amount > 0)) return '';
-    var c = cfg(); c.officeFee = false;
-    var nf = E.compute(data, res.amount, state.from, state.to, 'office', c);
-    var feePct = nf.out > 0 ? (nf.out - res.out) / nf.out * 100 : 0;
-    var parts = [];
-    if (res.ref > 0 && nf.lossPct !== null) {
-      var gain = nf.lossPct < 0;
-      parts.push('курс к рынку: <span class="' + (gain ? 'gain' : 'loss') + '">' + (gain ? 'выгода ' : 'потеря ') +
-        Math.abs(nf.lossPct).toFixed(1) + '%</span>');
-    }
-    parts.push('комиссия ' + res.fee + ' ' + esc(cur) + ' = <span class="loss">' + feePct.toFixed(1) + '% суммы</span>');
-    var html = 'Без комиссии: <b>' + fmtAmount(nf.out) + ' ' + esc(state.to) + '</b> · ' + parts.join(' · ');
-    if (feePct >= 5) html += '<div class="tip">На маленькой сумме фиксированная комиссия заметна. Отключить её в расчёте: ⋯ → «Лиговка: учитывать комиссию».</div>';
-    return html;
-  }
   function sideWord(leg) {
     return (leg.side === 'buy' ? 'покупка ' : 'продажа ') + leg.code + ' ' + fmtRate(leg.rate) +
       (leg.per > 1 ? ' за ' + leg.per : '') + (leg.tier.from > 1 ? ' (от ' + group(String(leg.tier.from)) + ')' : '');
@@ -273,14 +262,12 @@
         det.innerHTML = '<span class="chip blue">рыночный</span>' + esc(marketNote());
         break;
       case 'office':
-        var cur = res.office.base === 'RUB' ? '₽' : res.office.base;
         det.innerHTML = '<span class="chip">' + esc(officeShort(res.office)) + '</span>' + esc(res.legs.map(sideWord).join(' → ')) +
-          (res.fee ? ' · минус комиссия ' + res.fee + ' ' + esc(cur) + ' за операцию' : '') +
           (res.alternatives && res.alternatives.length ? '<div class="tip">Сравнить: ' + res.alternatives.map(function (a) {
             return '<button class="link" data-act="office" data-id="' + esc(a.office.id) + '">' + esc(officeShort(a.office)) + ' — ' +
               fmtAmount(a.out) + ' ' + esc(state.to) + '</button>';
           }).join(' · ') + '</div>' : '');
-        ref.innerHTML = res.fee ? officeFeeHtml(res, cur) : lossHtml(res);
+        ref.innerHTML = lossHtml(res);
         break;
       case 'manual':
         det.innerHTML = '<span class="chip">с табло</span>введён ' + esc(fmtDay(res.manual.date) || '') +
@@ -503,12 +490,9 @@
     $('#menu').addEventListener('click', function (ev) { if (ev.target.id === 'menu') hide('#menu'); });
     $('#btn-menu').addEventListener('click', function () {
       var o = E.officeById(data, 'ligovka') || E.office(data);
-      $('#m-fee').checked = state.officeFee;
-      $('#m-fee-label').textContent = 'Лиговка: учитывать комиссию ' + ((o && o.fee_rub) || 0) + ' ₽';
       $('#m-site').href = (o && o.url) || '#';
       show('#menu');
     });
-    $('#m-fee').addEventListener('change', function (e) { state.officeFee = e.target.checked; persist(); render(); });
     $('#m-rates').addEventListener('click', function () {
       hide('#menu');
       var r = compute().res; ratesOffice = r && r.office ? r.office.id : null;
@@ -538,6 +522,7 @@
   }
 
   bind();
+  ['app-ver', 'm-ver'].forEach(function (id) { var v = document.getElementById(id); if (v) v.textContent = APP_VERSION; });
   render();
   fetchRates(false);
   maybeInstallHint();

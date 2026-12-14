@@ -232,6 +232,24 @@
     return 'По рыночному курсу: <b>' + fmtAmount(res.ref) + ' ' + state.to + '</b> · <span class="' + (gain ? 'gain' : 'loss') + '">' +
       (gain ? 'выгода ' : 'потеря ') + Math.abs(res.lossPct).toFixed(1) + '%</span>';
   }
+  // Обменник с комиссией за операцию: отдельно «курс против рынка» и «сколько съела комиссия».
+  // Иначе на маленьких суммах (1 $) кажется, что курс плохой, хотя виновата фиксированная комиссия.
+  function officeFeeHtml(res, cur) {
+    if (!(res.amount > 0)) return '';
+    var c = cfg(); c.officeFee = false;
+    var nf = E.compute(data, res.amount, state.from, state.to, 'office', c);
+    var feePct = nf.out > 0 ? (nf.out - res.out) / nf.out * 100 : 0;
+    var parts = [];
+    if (res.ref > 0 && nf.lossPct !== null) {
+      var gain = nf.lossPct < 0;
+      parts.push('курс к рынку: <span class="' + (gain ? 'gain' : 'loss') + '">' + (gain ? 'выгода ' : 'потеря ') +
+        Math.abs(nf.lossPct).toFixed(1) + '%</span>');
+    }
+    parts.push('комиссия ' + res.fee + ' ' + esc(cur) + ' = <span class="loss">' + feePct.toFixed(1) + '% суммы</span>');
+    var html = 'Без комиссии: <b>' + fmtAmount(nf.out) + ' ' + esc(state.to) + '</b> · ' + parts.join(' · ');
+    if (feePct >= 5) html += '<div class="tip">На маленькой сумме фиксированная комиссия заметна. Отключить её в расчёте: ⋯ → «Лиговка: учитывать комиссию».</div>';
+    return html;
+  }
   function sideWord(leg) {
     return (leg.side === 'buy' ? 'покупка ' : 'продажа ') + leg.code + ' ' + fmtRate(leg.rate) +
       (leg.per > 1 ? ' за ' + leg.per : '') + (leg.tier.from > 1 ? ' (от ' + group(String(leg.tier.from)) + ')' : '');
@@ -255,13 +273,14 @@
         det.innerHTML = '<span class="chip blue">рыночный</span>' + esc(marketNote());
         break;
       case 'office':
+        var cur = res.office.base === 'RUB' ? '₽' : res.office.base;
         det.innerHTML = '<span class="chip">' + esc(officeShort(res.office)) + '</span>' + esc(res.legs.map(sideWord).join(' → ')) +
-          (res.fee ? ' · комиссия ' + res.fee + ' ' + esc(res.office.base === 'RUB' ? '₽' : res.office.base) + ' учтена' : '') +
+          (res.fee ? ' · минус комиссия ' + res.fee + ' ' + esc(cur) + ' за операцию' : '') +
           (res.alternatives && res.alternatives.length ? '<div class="tip">Сравнить: ' + res.alternatives.map(function (a) {
             return '<button class="link" data-act="office" data-id="' + esc(a.office.id) + '">' + esc(officeShort(a.office)) + ' — ' +
               fmtAmount(a.out) + ' ' + esc(state.to) + '</button>';
           }).join(' · ') + '</div>' : '');
-        ref.innerHTML = lossHtml(res);
+        ref.innerHTML = res.fee ? officeFeeHtml(res, cur) : lossHtml(res);
         break;
       case 'manual':
         det.innerHTML = '<span class="chip">с табло</span>введён ' + esc(fmtDay(res.manual.date) || '') +
